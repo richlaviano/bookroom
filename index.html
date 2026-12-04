@@ -125,8 +125,44 @@ input:focus,select:focus{outline:2px solid var(--coral);outline-offset:1px}
 .scanner .btn{background:rgba(30,20,40,.75);border-color:rgba(255,255,255,.25);color:#fff;backdrop-filter:blur(6px)}
 .scanner form{display:flex;gap:8px;width:min(420px,100%)}
 .scanner input{background:rgba(30,20,40,.8);color:#fff}
-.gate{min-height:100svh;display:grid;place-items:center;text-align:center;padding:24px}
-.gate h1{margin-bottom:8px}.gate p{color:var(--mute);max-width:360px;margin:0 auto 22px}
+.gate{min-height:100svh;display:grid;place-items:center;padding:24px max(16px,env(safe-area-inset-left,0px));background:radial-gradient(120% 80% at 50% 0%,#4a2f5e 0%,var(--bg) 62%)}
+.signbox{width:min(400px,100%);background:var(--bg2);border:1px solid var(--line);border-radius:24px;padding:26px 22px;box-shadow:0 30px 60px rgba(0,0,0,.45)}
+.signbox h1{font-size:34px;margin:0}.signbox .sub{margin:4px 0 20px}
+.signbox h2{font:700 20px/1.2 Syne,sans-serif;margin:0 0 14px}
+.signbox .btn{width:100%}
+.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px;margin:16px 0}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.links{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:14px}
+.link{background:none;border:0;color:var(--coral2);font:600 14px Inter,sans-serif;padding:8px 0;cursor:pointer}
+.msg{font-size:14px;margin:10px 0 0;min-height:20px;color:var(--mute)}.msg.bad{color:var(--red)}.msg.good{color:var(--mint)}
+.rolepill{font-size:12px;font-weight:600;border-radius:99px;padding:2px 8px;background:var(--card);color:var(--gold)}
+.adminbtn{margin-top:12px;min-height:40px;padding:8px 14px;font-size:14px}
+.admin{padding-block:20px 40px}
+.adminhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.adminhead h1{font-size:clamp(30px,5vw,44px)}
+.sumrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin-bottom:18px}
+.sumrow div{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.sumrow b{display:block;font:700 26px/1.1 Syne,sans-serif;white-space:nowrap}.sumrow span{font-size:13px;color:var(--mute)}
+.sumrow .warn b{color:var(--red)}
+.toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;margin-bottom:12px}
+.panel{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:6px 14px 10px;margin-bottom:26px}
+.panel h2{font:700 22px/1.2 Syne,sans-serif;margin:14px 0 6px}
+.panel>.meta{color:var(--mute);margin:0 0 12px;font-size:15px}
+.inv{width:100%;border-collapse:collapse;font-size:15px}
+.inv th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.inv td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.inv tr:last-child td{border-bottom:0}
+.inv .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.inv .ti{font-weight:600}.inv .au{color:var(--mute);font-size:14px}
+.inv input{min-height:40px;padding:8px 10px;width:6.5em}
+.inv select{min-height:40px;padding:8px 10px;width:auto}
+.step{display:inline-flex;align-items:center;gap:6px}
+.step button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 18px Inter,sans-serif;cursor:pointer}
+.step b{min-width:2ch;text-align:center;font-variant-numeric:tabular-nums}
+.low{color:var(--red);font-weight:700}
+.sm{min-height:40px;padding:8px 12px;font-size:14px}
+.adduser{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto auto;gap:8px;margin-bottom:10px}
+@media(max-width:700px){.toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.toolbar input{grid-column:1/-1}.adduser{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.adduser input:first-child{grid-column:1/-1}
+.stack thead{display:none}.stack tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:0;display:flex;flex-direction:column;gap:4px}.stack td::before{content:attr(data-l);font-size:12px;color:var(--mute)}.stack td.wide{grid-column:1/-1}.stack td.wide::before{display:none}}
 .mode{background:color-mix(in srgb,var(--gold) 16%,var(--bg));color:var(--gold);font-size:14px;padding:8px 16px;text-align:center}
 .cover{float:right;width:72px;border-radius:6px;margin:0 0 10px 14px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
 .who{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
@@ -135,13 +171,25 @@ input:focus,select:focus{outline:2px solid var(--coral);outline-offset:1px}
 </style>
 </head><body>
 <div class="mode" id="mode" hidden>Demo mode: books are saved on this device only until the shared database is connected.</div>
-<div class="gate" id="gate" hidden><div><h1>Book Room</h1><p>The church in Raleigh. Sign in with the Google account the book room team added for you.</p><button class="btn primary" id="signin">Sign in with Google</button><p id="gateerr" style="margin-top:16px"></p></div></div>
+<div class="gate" id="gate" hidden>
+  <form class="signbox" id="signform" autocomplete="on" novalidate>
+    <h1>Book Room</h1><p class="sub">The church in Raleigh</p>
+    <h2 id="signtitle">Sign in</h2>
+    <div class="field"><label for="se">Email</label><input id="se" type="email" autocomplete="username" inputmode="email" required></div>
+    <div class="field" id="pwfield"><label for="sp">Password</label><input id="sp" type="password" autocomplete="current-password" minlength="6"></div>
+    <button class="btn primary" id="signgo">Sign in</button>
+    <p class="msg" id="gateerr" role="status"></p>
+    <div class="links"><button type="button" class="link" id="modecreate">First time? Create your password</button><button type="button" class="link" id="modeforgot">Forgot password?</button></div>
+    <div class="or">or</div>
+    <button type="button" class="btn" id="signin">Sign in with Google</button>
+  </form>
+</div>
 <div id="app">
 
 <div class="shelfband">
   <div class="wrap">
     <header>
-      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><div class="who" id="who" hidden><span id="whoname"></span><button id="signout">Sign out</button></div></div>
+      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div><button class="btn adminbtn" id="adminbtn" hidden>Admin: inventory</button></div>
       <div class="stats" id="stats"></div>
     </header>
   </div>
@@ -165,6 +213,21 @@ input:focus,select:focus{outline:2px solid var(--coral);outline-offset:1px}
   <div id="view" class="list"></div>
 </main>
 
+<section class="admin wrap" id="admin" hidden>
+  <div class="adminhead"><div><button class="link" id="adminback">← Back to books</button><h1>Inventory</h1></div><div class="who"><span id="adminwho"></span></div></div>
+  <div class="sumrow" id="invsum"></div>
+  <div class="panel">
+    <h2>Books</h2><p class="meta">Change prices and stock here. Tap a title to edit details or remove it.</p>
+    <div class="toolbar"><input id="invq" placeholder="Search books" aria-label="Search inventory"><select id="invf" aria-label="Show"><option value="all">All books</option><option value="sale">For sale</option><option value="low">Low stock</option><option value="lend">Lending only</option></select><button class="btn sm primary" id="invadd" type="button">Add book</button><button class="btn sm" id="invcsv" type="button">Download list</button></div>
+    <div class="scroll"><table class="inv stack"><thead><tr><th>Book</th><th>ISBN</th><th>Pages</th><th>Lend copy</th><th>Price</th><th>For sale</th></tr></thead><tbody id="invrows"></tbody></table></div>
+  </div>
+  <div class="panel" id="userpanel" hidden>
+    <h2>Users</h2><p class="meta">Add each volunteer's email and choose what they can do. Then ask them to open the app and tap <b>First time? Create your password</b>, or sign in with Google using that email.</p>
+    <form class="adduser" id="adduser" autocomplete="off"><input id="ue" type="email" placeholder="Email" required aria-label="Email"><input id="un" placeholder="Name" aria-label="Name"><select id="ur" aria-label="Role"><option value="volunteer">Volunteer</option><option value="inventory">Inventory manager</option><option value="admin">Administrator</option></select><button class="btn sm primary">Add user</button></form>
+    <p class="meta" style="font-size:14px">Volunteers lend, return and sell. Inventory managers also add books and change prices and stock. Administrators also manage users.</p>
+    <div class="scroll"><table class="inv stack"><thead><tr><th>Name</th><th>Email</th><th>Can do</th><th></th></tr></thead><tbody id="userrows"></tbody></table></div>
+  </div>
+</section>
 <div id="layer"></div>
 </div>
 <div class="scanner" id="scanner" hidden>
@@ -207,7 +270,11 @@ function norm(code){
 }
 const newLabel=()=>'BR'+Math.random().toString(36).slice(2,7).toUpperCase();
 
-let books=[],hist=[],sales=[],tab='all',db=null,local=false,canWrite=true;
+let books=[],hist=[],sales=[],users=[],owner='',tab='all',db=null,local=false,canWrite=true,role='admin',me={email:'',name:''};
+const ROLES={admin:'Administrator',inventory:'Inventory manager',volunteer:'Volunteer'};
+const canInv=()=>role==='admin'||role==='inventory';
+const isAdmin=()=>role==='admin';
+const LOW=1;
 
 /* ---------- storage: shared db when available, this device otherwise ---------- */
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))||[]}catch{return[]}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
@@ -217,7 +284,19 @@ const store={
   async sale(e){if(db)return db.collection('sales').add(e);const h=[e,...LS.get('br-sales')].slice(0,300);LS.set('br-sales',h);sales=h;render()},
   async log(e){if(db)return db.collection('history').add(e);const h=[e,...LS.get('br-hist')].slice(0,40);LS.set('br-hist',h);hist=h;render()}
 };
-function startLocal(){local=true;books=LS.get('br-books');hist=LS.get('br-hist');sales=LS.get('br-sales');render()}
+function startLocal(){local=true;books=LS.get('br-books');hist=LS.get('br-hist');sales=LS.get('br-sales');users=LS.get('br-users');applyRole();render()}
+const userStore={
+  async save(email,data){if(db)return db.collection('users').doc(email).set(data);const all=LS.get('br-users').filter(u=>u.id!==email);all.push({...data,id:email});LS.set('br-users',all);users=all;renderAdmin()},
+  async remove(email){if(db)return db.collection('users').doc(email).delete();const all=LS.get('br-users').filter(u=>u.id!==email);LS.set('br-users',all);users=all;renderAdmin()}
+};
+function applyRole(){
+  $('#adminbtn').hidden=!canInv();
+  $('#adminbtn').textContent=isAdmin()?'Admin: inventory and users':'Inventory';
+  document.querySelector('.tab[data-tab=add]').hidden=!canInv();
+  $('#whorole').textContent=local?'Demo':ROLES[role]||'';
+  $('#adminwho').textContent=me.email?(me.name||me.email)+' · '+(ROLES[role]||''):'Demo mode';
+  route();
+}
 
 function subscribe(){
   let loaded=false;
@@ -225,10 +304,31 @@ function subscribe(){
   db.collection('books').onSnapshot(s=>{loaded=true;clearTimeout(timer);books=s.docs.map(d=>({...d.data(),id:d.id}));render()},e=>{clearTimeout(timer);deny(e)});
   db.collection('sales').orderBy('at','desc').limit(300).onSnapshot(s=>{sales=s.docs.map(d=>d.data());render()},()=>{});
   db.collection('history').orderBy('at','desc').limit(40).onSnapshot(s=>{hist=s.docs.map(d=>d.data());render()},()=>{});
+  if(isAdmin())db.collection('users').onSnapshot(s=>{users=s.docs.map(d=>({...d.data(),id:d.id}));renderAdmin()},()=>{});
 }
 function deny(e){
-  if(e&&e.code==='permission-denied'){$('#gateerr').textContent='This Google account is not on the volunteer list yet. Ask the book room team to add it.';$('#app').hidden=true;$('#gate').hidden=false}
+  if(e&&e.code==='permission-denied'){gateMsg('This account is not on the book room list yet. Ask an administrator to add your email.','bad');$('#app').hidden=true;$('#gate').hidden=false}
   else toast('Could not load the catalog. Check your connection.');
+}
+function gateMsg(t,k){const m=$('#gateerr');m.textContent=t||'';m.className='msg'+(k?' '+k:'')}
+let signMode='signin';
+function setSignMode(m){
+  signMode=m;gateMsg('');
+  $('#signtitle').textContent=m==='create'?'Create your password':m==='forgot'?'Reset your password':'Sign in';
+  $('#signgo').textContent=m==='create'?'Create password':m==='forgot'?'Send reset link':'Sign in';
+  $('#pwfield').hidden=m==='forgot';
+  $('#sp').autocomplete=m==='create'?'new-password':'current-password';
+  $('#modecreate').textContent=m==='signin'?'First time? Create your password':'Back to sign in';
+  $('#modeforgot').hidden=m!=='signin';
+}
+async function resolveRole(u){
+  const email=(u.email||'').toLowerCase();
+  const ref=db.doc('config/owner');let o=await ref.get();
+  if(!o.exists){try{await ref.set({email,at:Date.now()});o=await ref.get()}catch{}}
+  owner=o.exists?o.data().email:'';
+  if(owner===email)return 'admin';
+  const d=await db.collection('users').doc(email).get();
+  return d.exists?d.data().role||'':'';
 }
 (()=>{
   const cfg=window.FIREBASE_CONFIG;
@@ -237,18 +337,38 @@ function deny(e){
   const auth=firebase.auth();
   try{firebase.firestore().enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch{}
   $('#app').hidden=true;
-  $('#signin').onclick=async()=>{$('#gateerr').textContent='';const p=new firebase.auth.GoogleAuthProvider();try{await auth.signInWithPopup(p)}catch(e){if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')auth.signInWithRedirect(p);else if(e.code!=='auth/popup-closed-by-user')$('#gateerr').textContent='Sign-in failed. Try again.'}};
+  const why=e=>({'auth/invalid-credential':'Email or password is not right.','auth/wrong-password':'Email or password is not right.','auth/user-not-found':'No password set for this email yet. Tap “First time? Create your password”.','auth/email-already-in-use':'This email already has a password. Sign in, or tap “Forgot password?”.','auth/weak-password':'Use at least 6 characters.','auth/invalid-email':'That email address looks wrong.','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.','auth/network-request-failed':'No connection. Check your internet.'}[e&&e.code]||'Something went wrong. Try again.');
+  $('#modecreate').onclick=()=>setSignMode(signMode==='signin'?'create':'signin');
+  $('#modeforgot').onclick=()=>setSignMode('forgot');
+  $('#signform').onsubmit=async e=>{
+    e.preventDefault();const email=$('#se').value.trim(),pw=$('#sp').value;
+    if(!email){gateMsg('Type your email.','bad');return}
+    $('#signgo').disabled=true;
+    try{
+      if(signMode==='forgot'){await auth.sendPasswordResetEmail(email);gateMsg('If that email has an account, a reset link is on its way. Check your inbox.','good')}
+      else if(signMode==='create'){if(pw.length<6){gateMsg('Use at least 6 characters.','bad')}else{const c=await auth.createUserWithEmailAndPassword(email,pw);await c.user.sendEmailVerification();}}
+      else{if(!pw)gateMsg('Type your password.','bad');else await auth.signInWithEmailAndPassword(email,pw)}
+    }catch(err){gateMsg(why(err),'bad')}
+    $('#signgo').disabled=false;
+  };
+  $('#signin').onclick=async()=>{gateMsg('');const p=new firebase.auth.GoogleAuthProvider();try{await auth.signInWithPopup(p)}catch(e){if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')auth.signInWithRedirect(p);else if(e.code!=='auth/popup-closed-by-user')gateMsg(why(e),'bad')}};
   $('#signout').onclick=()=>auth.signOut();
-  let unsub=false;
-  auth.onAuthStateChanged(u=>{
-    if(!u){$('#gate').hidden=false;$('#app').hidden=true;if(unsub)location.reload();return}
+  let started=false;
+  auth.onAuthStateChanged(async u=>{
+    if(!u){$('#gate').hidden=false;$('#app').hidden=true;$('#admin').hidden=true;if(started)location.reload();return}
+    if(!u.emailVerified){const em=u.email;await auth.signOut();setSignMode('signin');$('#se').value=em||'';gateMsg('We sent a link to '+em+'. Open that email and tap the link, then sign in here.','good');return}
+    db=firebase.firestore();
+    try{role=await resolveRole(u)}catch{role=''}
+    if(!role){const em=u.email;await auth.signOut();$('#se').value=em||'';gateMsg(em+' is not on the book room list yet. Ask an administrator to add it.','bad');return}
+    me={email:(u.email||'').toLowerCase(),name:u.displayName||''};
     $('#gate').hidden=true;$('#app').hidden=false;$('#who').hidden=false;$('#whoname').textContent=u.displayName||u.email;
-    db=firebase.firestore();unsub=true;subscribe();
+    started=true;applyRole();subscribe();
   });
 })();
 
 /* ---------- render ---------- */
 function render(){
+  renderAdmin();
   const sorted=[...books].sort((a,b)=>(a.title||'').localeCompare(b.title||''));
   const lend=books.filter(lends),out=books.filter(b=>b.loan),late=books.filter(isLate);
   const stock=books.filter(sells).reduce((n,b)=>n+(b.stock|0),0),soldToday=sales.filter(x=>dayOf(x.at)===today()).reduce((n,x)=>n+x.total,0);
@@ -275,7 +395,7 @@ function render(){
     (sales.length?sales.map(x=>`<div class="hist"><span class="pill sale">${money(x.total)}</span><span><b>${esc(x.title)}</b>${x.qty>1?' × '+x.qty:''} · ${esc(x.method)}</span><time>${esc(ago(x.at))}</time></div>`).join(''):'<p class="note">Scan a book that has a price and tap Record sale. Sales will add up here.</p>');
     return;
   }
-  if(tab==='add'){openAdd('');tab='all';setTab();return}
+  if(tab==='add'){tab='all';setTab();if(canInv())openAdd('');render();return}
   let list=tab==='out'?sorted.filter(b=>b.loan).sort((a,b)=>a.loan.due.localeCompare(b.loan.due)):sorted;
   if(q)list=list.filter(b=>[b.title,b.author,b.category,b.isbn,b.label,b.loan&&b.loan.name].join(' ').toLowerCase().includes(q));
   v.innerHTML=list.length?list.map(row).join(''):`<p class="note">${books.length?(tab==='out'?'Every book is on the shelf.':'No books match “'+esc(q)+'”.'):'Your catalog will be listed here.'}</p>`;
@@ -305,7 +425,7 @@ function openBook(b){
   ${sells(b)?`<form class="salebox" id="sf"><h3>Sell a copy <span>${money(b.price)}</span></h3>${(b.stock|0)>0?`<div class="two"><div class="field"><label for="sq">Quantity (${b.stock|0} left)</label><input id="sq" type="number" min="1" max="${b.stock|0}" value="1" inputmode="numeric"></div><div class="field"><label for="sm">Paid by</label><select id="sm"><option>Cash</option><option>Card</option><option>Check</option><option>Other</option></select></div></div><button class="btn primary" style="width:100%" id="sb" ${ro()}>Record sale · ${money(b.price)}</button>`:'<p class="meta" style="margin:0">Sold out. Edit the book to add more copies.</p>'}</form>`:''}
   ${lends(b)?'':'<div class="actions"><button type="button" class="btn ghost" id="cl">Close</button></div>'}
   ${qr?`<div class="qr"><div class="code">${qr}</div><div><b>Label ${esc(b.label)}</b><br><small>Tape a printout of this code inside the cover. Scanning it finds this book, even without an ISBN.</small></div></div>`:''}
-  <div class="actions"><button class="btn ghost" id="ed" ${ro()}>Edit details</button></div>`);
+  <div class="actions"><button class="btn ghost" id="ed" ${ro()} ${canInv()?'':'hidden'}>Edit details</button></div>`);
   $('#cl').onclick=close;$('#ed').onclick=()=>openEdit(b);
   if(sells(b)&&(b.stock|0)>0){
     const q=()=>Math.max(1,Math.min(b.stock|0,parseInt($('#sq').value)||1));
@@ -341,15 +461,88 @@ function openEdit(b){
   $('#ef').onsubmit=async e=>{e.preventDefault();const d=readForm();if(!d.title)return;const {id,...rest}=b;await guard(store.save(b.id,{...rest,...d}));close();toast('Saved')};
   $('#del').onclick=e=>{if(e.target.dataset.sure){guard(store.remove(b.id));close();toast('Removed: '+b.title)}else{e.target.dataset.sure=1;e.target.textContent='Tap again to remove for good'}};
 }
-async function guard(p){try{await p}catch(e){toast(e&&e.code==='permission-denied'?'This account cannot change the catalog.':'Could not save. Try again.')}}
+async function guard(p){try{await p}catch(e){toast(e&&e.code==='permission-denied'?'Your account isn’t allowed to make that change.':'Could not save. Try again.')}}
 function flash(id){const el=document.querySelector(`.spine[data-id="${CSS.escape(id)}"]`);if(el){el.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit')}}
+
+/* ---------- admin: inventory and users ---------- */
+function route(){
+  const want=location.hash==='#admin'&&canInv();
+  $('#admin').hidden=!want;
+  document.querySelector('.shelfband').hidden=want;document.querySelector('main.wrap').hidden=want;
+  if(want){renderAdmin();scrollTo(0,0)}
+}
+addEventListener('hashchange',route);
+$('#adminbtn').onclick=()=>{location.hash='admin'};
+$('#adminback').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);route()};
+$('#invq').oninput=renderAdmin;$('#invf').onchange=renderAdmin;
+$('#invadd').onclick=()=>openAdd('');
+
+function renderAdmin(){
+  if($('#admin').hidden)return;
+  const forSale=books.filter(sells),copies=forSale.reduce((n,b)=>n+(b.stock|0),0),value=forSale.reduce((n,b)=>n+(b.stock|0)*b.price,0),low=forSale.filter(b=>(b.stock|0)<=LOW);
+  $('#invsum').innerHTML=`<div><b>${books.length}</b><span>titles</span></div><div><b>${books.filter(lends).length}</b><span>lending copies</span></div><div><b>${copies}</b><span>copies for sale</span></div><div><b>${money(Math.round(value*100)/100)}</b><span>stock value at sale price</span></div><div class="${low.length?'warn':''}"><b>${low.length}</b><span>low or sold out</span></div>`;
+  const q=$('#invq').value.trim().toLowerCase(),f=$('#invf').value;
+  let list=[...books].sort((a,b)=>(a.title||'').localeCompare(b.title||''));
+  if(f==='sale')list=list.filter(sells);if(f==='low')list=low.slice().sort((a,b)=>(a.stock|0)-(b.stock|0));if(f==='lend')list=list.filter(b=>lends(b)&&!sells(b));
+  if(q)list=list.filter(b=>[b.title,b.author,b.isbn,b.label,b.category].join(' ').toLowerCase().includes(q));
+  $('#invrows').innerHTML=list.length?list.map(b=>`<tr data-inv="${esc(b.id)}">
+    <td class="wide"><button class="link" data-open style="color:var(--ink);text-align:left;padding:0"><div class="ti">${esc(b.title)}</div></button><div class="au">${esc(b.author||'Unknown author')}${b.loan?' · out with '+esc(b.loan.name):''}</div></td>
+    <td data-l="ISBN" class="num">${esc(b.isbn||'—')}</td><td data-l="Pages" class="num">${b.pages>0?b.pages|0:'—'}</td>
+    <td data-l="Lend copy">${lends(b)?'Yes':'No'}</td>
+    <td data-l="Price"><input type="number" min="0" step="0.01" inputmode="decimal" data-price value="${sells(b)?b.price:''}" placeholder="Not sold" aria-label="Price"></td>
+    <td data-l="For sale"><span class="step"><button type="button" data-d="-1" aria-label="One fewer">−</button><b class="${sells(b)&&(b.stock|0)<=LOW?'low':''}">${b.stock|0}</b><button type="button" data-d="1" aria-label="One more">+</button></span></td></tr>`).join(''):`<tr><td class="wide" colspan="6"><p class="note">${books.length?'No books match.':'No books yet. Tap Add book, or scan one from the main screen.'}</p></td></tr>`;
+  $('#userpanel').hidden=!isAdmin();
+  if(isAdmin()){
+    const rows=[...users].sort((a,b)=>(a.name||a.id).localeCompare(b.name||b.id));
+    $('#userrows').innerHTML=(owner?`<tr><td data-l="Name" class="wide"><b>${esc(owner===me.email&&me.name?me.name:'Owner')}</b></td><td data-l="Email">${esc(owner)}</td><td data-l="Can do">Administrator (owner)</td><td></td></tr>`:'')+
+      (rows.length?rows.map(u=>`<tr data-user="${esc(u.id)}"><td data-l="Name" class="wide"><b>${esc(u.name||'—')}</b></td><td data-l="Email">${esc(u.id)}</td><td data-l="Can do"><select data-role aria-label="Role">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join('')}</select></td><td data-l=" "><button class="btn sm danger" data-rm type="button">Remove</button></td></tr>`).join(''):`<tr><td class="wide" colspan="4"><p class="note">No users added yet.</p></td></tr>`);
+  }
+}
+$('#invrows').addEventListener('click',async e=>{
+  const tr=e.target.closest('[data-inv]');if(!tr)return;const b=books.find(x=>x.id===tr.dataset.inv);if(!b)return;
+  if(e.target.closest('[data-open]')){openEdit(b);return}
+  const d=e.target.closest('[data-d]');if(!d)return;
+  const n=Math.max(0,(b.stock|0)+(+d.dataset.d));if(n===(b.stock|0))return;
+  const {id,...rest}=b;const nb={...rest,stock:n};if(!sells(b)&&n>0)toast('Set a price too, so it can be sold.');
+  await guard(store.save(b.id,nb));
+});
+$('#invrows').addEventListener('change',async e=>{
+  const tr=e.target.closest('[data-inv]');if(!tr||!e.target.matches('[data-price]'))return;const b=books.find(x=>x.id===tr.dataset.inv);if(!b)return;
+  const v=e.target.value.trim();const price=v===''?null:Math.max(0,Math.round(parseFloat(v)*100)/100);
+  if(price!==null&&isNaN(price)){toast('Type a price like 8 or 7.50');return}
+  if(!lends(b)&&price===null){toast('A book needs a lending copy or a price.');e.target.value=b.price;return}
+  const {id,...rest}=b;await guard(store.save(b.id,{...rest,price}));toast('Price saved: '+(price===null?'not for sale':money(price)));
+});
+$('#invcsv').onclick=()=>{
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['Title','Author','ISBN','Pages','Category','Lend copy','Checked out to','Due','Price','Copies for sale','Label']].concat([...books].sort((a,b)=>(a.title||'').localeCompare(b.title||'')).map(b=>[b.title,b.author,b.isbn,b.pages||'',b.category,lends(b)?'Yes':'No',b.loan?b.loan.name:'',b.loan?b.loan.due:'',sells(b)?b.price:'',b.stock|0,b.label]));
+  const blob=new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='book-room-inventory-'+today()+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+$('#adduser').onsubmit=async e=>{
+  e.preventDefault();const email=$('#ue').value.trim().toLowerCase(),name=$('#un').value.trim(),r=$('#ur').value;
+  if(!/^[^@\s/]+@[^@\s/]+\.[^@\s/]+$/.test(email)){toast('That email address looks wrong.');return}
+  if(email===owner){toast('That is the owner, who is already an administrator.');return}
+  await guard(userStore.save(email,{name,role:r,addedBy:me.email||'demo',at:Date.now()}));
+  $('#ue').value='';$('#un').value='';toast('Added '+(name||email)+' as '+ROLES[r]);
+};
+$('#userrows').addEventListener('change',async e=>{
+  const tr=e.target.closest('[data-user]');if(!tr||!e.target.matches('[data-role]'))return;const u=users.find(x=>x.id===tr.dataset.user);if(!u)return;
+  if(u.id===me.email&&e.target.value!=='admin'){toast('You can’t remove your own administrator rights.');e.target.value=u.role;return}
+  const {id,...rest}=u;await guard(userStore.save(u.id,{...rest,role:e.target.value}));toast((u.name||u.id)+' is now '+ROLES[e.target.value]);
+});
+$('#userrows').addEventListener('click',async e=>{
+  const btn=e.target.closest('[data-rm]');if(!btn)return;const tr=btn.closest('[data-user]');const u=users.find(x=>x.id===tr.dataset.user);if(!u)return;
+  if(u.id===me.email){toast('You can’t remove yourself.');return}
+  if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent='Tap again to remove';return}
+  await guard(userStore.remove(u.id));toast('Removed '+(u.name||u.id));
+});
 
 /* ---------- codes ---------- */
 function handleCode(raw){
   const c=norm(raw);if(!c)return;
   const b=books.find(x=>x.label===c||(x.isbn&&x.isbn===c));
   if(b){flash(b.id);openBook(b);return}
-  if(/^\d{12,13}$/.test(c))openAdd(c,'ISBN '+c+' is not in the catalog yet. Add it below.');
+  if(/^\d{12,13}$/.test(c)){if(canInv())openAdd(c,'ISBN '+c+' is not in the catalog yet. Add it below.');else toast('ISBN '+c+' is not in the catalog. Ask an inventory manager to add it.')}
   else toast('No book with code '+c);
 }
 // ---------- live camera scanner ----------

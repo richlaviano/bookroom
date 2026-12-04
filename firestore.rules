@@ -1,16 +1,52 @@
 rules_version = '2';
-// Only volunteers listed below can read or change the book room catalog.
-// To add a volunteer, add their Google email to the list and publish the rules.
+// Book Room access rules. Paste this whole file into
+// Firebase console > Firestore Database > Rules, then tap Publish.
+//
+// Roles (set by an administrator on the app's Admin page):
+//   admin      manages users, inventory, lending and sales
+//   inventory  adds and edits books, prices and stock; lends and sells
+//   volunteer  lends, returns and sells (cannot edit the catalog)
+// The first person to sign in after setup becomes the owner (an administrator).
+// Everyone must have a verified email address.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isVolunteer() {
-      return request.auth != null && request.auth.token.email_verified == true
-        && request.auth.token.email.lower() in [
-          // "volunteer@example.com",
-        ];
+    function signedIn() {
+      return request.auth != null && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
     }
-    match /{document=**} {
-      allow read, write: if isVolunteer();
+    function me() { return request.auth.token.email.lower(); }
+    function ownerPath() { return /databases/$(database)/documents/config/owner; }
+    function userPath() { return /databases/$(database)/documents/users/$(me()); }
+    function isOwner() { return signedIn() && exists(ownerPath()) && get(ownerPath()).data.email == me(); }
+    function role() { return exists(userPath()) ? get(userPath()).data.role : ''; }
+    function isAdmin() { return isOwner() || (signedIn() && role() == 'admin'); }
+    function canInventory() { return isAdmin() || (signedIn() && role() == 'inventory'); }
+    function isStaff() { return canInventory() || (signedIn() && role() == 'volunteer'); }
+
+    match /config/owner {
+      allow read: if signedIn();
+      allow create: if signedIn() && !exists(ownerPath())
+        && request.resource.data.email == me();
+    }
+    match /users/{email} {
+      allow read: if signedIn() && (email == me() || isAdmin());
+      allow write: if isAdmin();
+    }
+    match /books/{id} {
+      allow read: if isStaff();
+      allow create, delete: if canInventory();
+      // Volunteers may only check books in and out and lower stock when they sell.
+      allow update: if canInventory() || (isStaff()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['loan', 'stock'])
+        && request.resource.data.get('stock', 0) <= resource.data.get('stock', 0));
+    }
+    match /sales/{id} {
+      allow read, create: if isStaff();
+      allow update, delete: if isAdmin();
+    }
+    match /history/{id} {
+      allow read, create: if isStaff();
+      allow update, delete: if isAdmin();
     }
   }
 }
