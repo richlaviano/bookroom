@@ -135,7 +135,10 @@ input:focus,select:focus{outline:2px solid var(--coral);outline-offset:1px}
 .link{background:none;border:0;color:var(--coral2);font:600 14px Inter,sans-serif;padding:8px 0;cursor:pointer}
 .msg{font-size:14px;margin:10px 0 0;min-height:20px;color:var(--mute)}.msg.bad{color:var(--red)}.msg.good{color:var(--mint)}
 .rolepill{font-size:12px;font-weight:600;border-radius:99px;padding:2px 8px;background:var(--card);color:var(--gold)}
-.adminbtn{margin-top:12px;min-height:40px;padding:8px 14px;font-size:14px}
+header{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:start}
+header .stats{grid-column:1/-1;max-width:none}
+.adminbtn{justify-self:end;margin-top:6px;min-height:44px;padding:10px 18px;font-size:15px;font-weight:700;background:#e5383b;color:#000;border-color:#e5383b}
+.adminbtn:hover{background:#f25558;border-color:#f25558}
 .admin{padding-block:20px 40px}
 .adminhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
 .adminhead h1{font-size:clamp(30px,5vw,44px)}
@@ -189,7 +192,7 @@ input:focus,select:focus{outline:2px solid var(--coral);outline-offset:1px}
 <div class="shelfband">
   <div class="wrap">
     <header>
-      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div><button class="btn adminbtn" id="adminbtn" hidden>Admin: inventory</button></div>
+      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
       <div class="stats" id="stats"></div>
     </header>
   </div>
@@ -291,7 +294,7 @@ const userStore={
 };
 function applyRole(){
   $('#adminbtn').hidden=!canInv();
-  $('#adminbtn').textContent=isAdmin()?'Admin: inventory and users':'Inventory';
+  $('#adminbtn').textContent=isAdmin()?'Admin':'Inventory';
   document.querySelector('.tab[data-tab=add]').hidden=!canInv();
   $('#whorole').textContent=local?'Demo':ROLES[role]||'';
   $('#adminwho').textContent=me.email?(me.name||me.email)+' · '+(ROLES[role]||''):'Demo mode';
