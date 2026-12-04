@@ -25,7 +25,7 @@ html,body{margin:0}[hidden]{display:none!important}img{max-width:100%}
 :root{color-scheme:dark;--bg:#170f20;--bg2:#21162d;--card:#2a1d38;--line:#3d2c50;--ink:#f6efe6;--mute:#b9a8c9;--coral:#ff7a55;--coral2:#ff9b7d;--mint:#6fe3c1;--gold:#f2c46b;--red:#ff5d7a;--wood:#3a2518;--wood2:#26170f}
 *{box-sizing:border-box;min-width:0}
 html,body{background:var(--bg);color:var(--ink)}
-body{font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+body{font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 .wrap{max-width:1180px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 header{padding-block:28px 18px;display:flex;flex-wrap:wrap;gap:18px 32px;align-items:flex-end;justify-content:space-between}
 h1{font:800 clamp(34px,6vw,52px)/1.02 Syne,sans-serif;letter-spacing:-.02em;margin:0}
@@ -51,7 +51,7 @@ h1{font:800 clamp(34px,6vw,52px)/1.02 Syne,sans-serif;letter-spacing:-.02em;marg
 .plank{height:18px;background:linear-gradient(var(--wood),var(--wood2));border-top:2px solid #5a3a26;box-shadow:0 14px 30px rgba(0,0,0,.45)}
 .emptyshelf{align-self:center;margin:auto;text-align:center;color:var(--mute);max-width:420px;padding:20px}
 .emptyshelf h2{font:700 24px/1.2 Syne,sans-serif;color:var(--ink);margin:0 0 8px}
-.scanbar{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:10px;margin-block:22px;align-items:center}
+.scanbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;margin-block:12px 18px;padding-block:10px;align-items:center;position:sticky;top:env(safe-area-inset-top,0px);z-index:4;background:var(--bg)}
 .btn{font:600 16px/1 Inter,sans-serif;border:0;border-radius:14px;padding:14px 18px;min-height:48px;cursor:pointer;background:var(--card);color:var(--ink);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
 .btn:hover{border-color:var(--mute)}.btn:active{transform:scale(.97)}
 .btn.primary{background:var(--coral);color:#2a0f06;border-color:var(--coral)}
@@ -88,9 +88,6 @@ input:focus,select:focus{outline:2px solid var(--coral);outline-offset:1px}
 .note{color:var(--mute);font-size:14px;padding:18px 4px}
 .hist{align-items:center;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:15px}
 .hist time{color:var(--mute);font-size:13px;white-space:nowrap}
-.fabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;gap:10px;width:max-content;max-width:calc(100% - 32px)}
-.fabs .btn{box-shadow:0 10px 30px rgba(0,0,0,.45)}.fabs .primary{box-shadow:0 10px 30px rgba(255,122,85,.35);padding-inline:26px}
-.fabs .alt{background:#2f2140;border-color:#4a3760}
 .err{color:var(--red);font-size:14px;min-height:20px;margin:-4px 0 6px}
 .scrim{position:fixed;inset:0;background:rgba(8,4,12,.6);backdrop-filter:blur(3px);z-index:10;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg2);border:1px solid var(--line);border-radius:24px 24px 0 0;width:min(560px,100%);max-height:92svh;overflow:auto;padding:22px max(20px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px));animation:up .28s cubic-bezier(.2,.9,.3,1)}
@@ -113,8 +110,8 @@ input:focus,select:focus{outline:2px solid var(--coral);outline-offset:1px}
 .busy{display:flex;align-items:center;gap:12px;color:var(--mute)}
 .spin{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--coral);border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-@media(max-width:600px){.scanbar{grid-template-columns:minmax(0,1fr) auto}.scanbar .scanbtn,.scanbar .typebtn{display:none}.stats{grid-template-columns:repeat(3,minmax(0,1fr));flex-basis:100%}.stat{padding:8px 12px}.stat b{font-size:22px}header{padding-top:20px}}
-@media(min-width:601px){.fabs{display:none}body{padding-bottom:20px}}
+@media(max-width:600px){.scanbar .btn{padding-inline:14px}.scanbar input{padding-inline:12px}.stats{grid-template-columns:repeat(3,minmax(0,1fr));flex-basis:100%}.stat{padding:8px 12px}.stat b{font-size:22px}header{padding-top:20px}}
+
 .scanner{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column}
 .scanner video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .scanner .frame{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(78vw,360px);aspect-ratio:1.6;border-radius:18px;box-shadow:0 0 0 100vmax rgba(10,4,16,.55)}
@@ -154,9 +151,8 @@ input:focus,select:focus{outline:2px solid var(--coral);outline-offset:1px}
 
 <main class="wrap">
   <form class="scanbar" id="codeform" autocomplete="off">
-    <button type="button" class="btn primary scanbtn" data-scan><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Scan a code</button>
-    <button type="button" class="btn typebtn" data-type><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg>Type an ISBN</button>
-    <input id="q" placeholder="Search, or type an ISBN or label code" aria-label="Search or code">
+    <button type="button" class="btn primary scanbtn" data-scan><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Scan</button>
+    <input id="q" placeholder="Type ISBN, or search" aria-label="ISBN or search" enterkeyhint="go">
     <button class="btn" type="submit">Go</button>
   </form>
   <div class="tabs" role="tablist">
@@ -169,7 +165,6 @@ input:focus,select:focus{outline:2px solid var(--coral);outline-offset:1px}
   <div id="view" class="list"></div>
 </main>
 
-<div class="fabs"><button class="btn alt" data-type><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg>Type ISBN</button><button class="btn primary" data-scan><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Scan</button></div>
 <div id="layer"></div>
 </div>
 <div class="scanner" id="scanner" hidden>
@@ -441,7 +436,12 @@ async function lookup(isbn){
 }
 
 /* ---------- events ---------- */
-$('#codeform').onsubmit=e=>{e.preventDefault();const v=$('#q').value.trim();const c=norm(v);if(/^\d{10,13}$|^BR[0-9A-Z]{5}$/.test(c)){$('#q').value='';handleCode(c)}else render()};
+$('#codeform').onsubmit=e=>{e.preventDefault();const v=$('#q').value.trim();if(!v){$('#q').focus();return}
+  const digits=v.replace(/[\s-]/g,'');
+  if(/^\d{9}[\dXx]$|^\d{13}$/.test(digits)){if(!isbnOk(digits)){toast('That ISBN doesn’t check out. Look for a typo.');return}$('#q').value='';$('#q').blur();handleCode(digits);return}
+  if(/^\d{8,14}$/.test(digits)){toast('An ISBN has 10 or 13 digits. This has '+digits.length+'.');return}
+  const c=norm(v);if(/^BR[0-9A-Z]{5}$/.test(c)){$('#q').value='';handleCode(c);return}
+  render()};
 $('#q').oninput=render;
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{tab=t.dataset.tab;setTab();render()});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-id]');if(el){const b=books.find(x=>x.id===el.dataset.id);if(b)openBook(b)}});
