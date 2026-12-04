@@ -285,7 +285,7 @@ function render(){
 function row(b){
   const sp=sells(b)?((b.stock|0)>0?`${money(b.price)} · ${b.stock|0} for sale`:'Sold out'):'';
   const st=!lends(b)?((b.stock|0)>0?`<span class="pill sale">${money(b.price)}</span>`:'<span class="pill none">Sold out</span>'):!b.loan?'<span class="pill on">On shelf</span>':isLate(b)?`<span class="pill late">Overdue ${esc(nice(b.loan.due))}</span>`:`<span class="pill out">Due ${esc(nice(b.loan.due))}</span>`;
-  return `<button class="row" data-id="${esc(b.id)}"><span class="chip" style="background:${CLOTH[hash(b.id+b.title)%CLOTH.length]}"></span><span><div class="ti">${esc(b.title)}</div><div class="au">${esc(b.author||'Unknown author')}${b.loan?' · with '+esc(b.loan.name):''}${sp&&lends(b)?' · '+esc(sp):''}${!lends(b)&&(b.stock|0)>0?' · '+(b.stock|0)+' for sale':''}</div></span>${st}</button>`;
+  return `<button class="row" data-id="${esc(b.id)}"><span class="chip" style="background:${CLOTH[hash(b.id+b.title)%CLOTH.length]}"></span><span><div class="ti">${esc(b.title)}</div><div class="au">${esc(b.author||'Unknown author')}${b.pages>0?' · '+(b.pages|0)+' pp.':''}${b.loan?' · with '+esc(b.loan.name):''}${sp&&lends(b)?' · '+esc(sp):''}${!lends(b)&&(b.stock|0)>0?' · '+(b.stock|0)+' for sale':''}</div></span>${st}</button>`;
 }
 function setTab(){document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===tab))}
 
@@ -298,7 +298,7 @@ const ro=()=>canWrite?'':'disabled';
 function openBook(b){
   const qr=window.qrcode?(()=>{const q=qrcode(0,'M');q.addData(b.label);q.make();return q.createSvgTag(4,2)})():'';
   const names=[...new Set(hist.filter(e=>e.name).map(e=>e.name))];
-  sheet(`${b.cover&&/^https:\/\//.test(b.cover)?`<img class="cover" alt="" src="${esc(b.cover)}">`:''}<h2>${esc(b.title)}</h2><p class="meta">${esc(b.author||'Unknown author')}${b.category?' · '+esc(b.category):''}${b.isbn?' · ISBN '+esc(b.isbn):''}</p>
+  sheet(`${b.cover&&/^https:\/\//.test(b.cover)?`<img class="cover" alt="" src="${esc(b.cover)}">`:''}<h2>${esc(b.title)}</h2><p class="meta">${esc(b.author||'Unknown author')}${b.pages>0?' · '+(b.pages|0)+' pages':''}${b.category?' · '+esc(b.category):''}${b.isbn?' · ISBN '+esc(b.isbn):''}</p>
   ${!lends(b)?'':b.loan?`<div class="loanbox">With <b>${esc(b.loan.name)}</b> since ${esc(nice(b.loan.out))}.<br>${isLate(b)?'<b>Overdue</b>, was due '+esc(nice(b.loan.due)):'Due back '+esc(nice(b.loan.due))}.</div>
   <div class="actions"><button class="btn mint" id="ret" ${ro()}>Mark returned</button><button class="btn ghost" id="cl">Close</button></div>`
   :`<form id="co"><div class="field"><label for="who">Borrower</label><input id="who" required list="names" placeholder="Name"><datalist id="names">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
@@ -322,17 +322,18 @@ function form(b,isbn){
   return `<div class="field"><label for="ft">Title</label><input id="ft" required value="${esc(b.title||'')}"></div>
   <div class="field"><label for="fa">Author</label><input id="fa" value="${esc(b.author||'')}"></div>
   <div class="two"><div class="field"><label for="fi">ISBN</label><input id="fi" inputmode="numeric" value="${esc(b.isbn||isbn||'')}"></div>
-  <div class="field"><label for="fc">Category</label><input id="fc" list="cats" value="${esc(b.category||'')}"><datalist id="cats">${[...new Set(books.map(x=>x.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div></div>
+  <div class="field"><label for="fg">Pages</label><input id="fg" type="number" min="1" step="1" inputmode="numeric" value="${b.pages>0?b.pages|0:''}"></div></div>
+  <div><div class="field"><label for="fc">Category</label><input id="fc" list="cats" value="${esc(b.category||'')}"><datalist id="cats">${[...new Set(books.map(x=>x.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div></div>
   <label class="check"><input type="checkbox" id="fl" ${b.lend===false?'':'checked'}> A copy is kept to lend</label>
   <div class="two"><div class="field"><label for="fp">Sale price ($)</label><input id="fp" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Not for sale" value="${sells(b)?b.price:''}"></div>
   <div class="field"><label for="fs">Copies for sale</label><input id="fs" type="number" min="0" step="1" inputmode="numeric" value="${b.stock|0}"></div></div>`;
 }
-const readForm=()=>{const p=$('#fp').value.trim();return{title:$('#ft').value.trim(),author:$('#fa').value.trim(),isbn:norm($('#fi').value),category:$('#fc').value.trim(),lend:$('#fl').checked,price:p===''?null:Math.max(0,Math.round(parseFloat(p)*100)/100),stock:Math.max(0,parseInt($('#fs').value)||0)}};
+const readForm=()=>{const p=$('#fp').value.trim();return{title:$('#ft').value.trim(),author:$('#fa').value.trim(),isbn:norm($('#fi').value),category:$('#fc').value.trim(),pages:Math.max(0,parseInt($('#fg').value)||0)||null,lend:$('#fl').checked,price:p===''?null:Math.max(0,Math.round(parseFloat(p)*100)/100),stock:Math.max(0,parseInt($('#fs').value)||0)}};
 function openAdd(isbn,note){
   sheet(`<h2>Add a book</h2><p class="meta">${note?esc(note):'It gets its own QR label, so books without a barcode can be scanned too.'}</p><form id="af">${form({},isbn)}<div class="actions"><button class="btn primary" ${ro()}>Add book</button><button type="button" class="btn ghost" id="cl">Cancel</button></div></form>`);
   $('#cl').onclick=close;
   let cover='';
-  if(isbn){const m=$('.sheet .meta');const keep=m.textContent;m.textContent='Looking up ISBN '+isbn+'…';lookup(isbn).then(x=>{if(!$('#af'))return;if(x){if(!$('#ft').value)$('#ft').value=x.title;if(!$('#fa').value)$('#fa').value=x.author;cover=x.cover;m.textContent='Found it. Check the details, add a price if you sell it, and save.';if(cover&&/^https:/.test(cover)){const i=new Image();i.className='cover';i.alt='';i.src=cover;$('.sheet h2').before(i)}}else m.textContent=keep+' No details found online, so type the title and author.'})}
+  if(isbn){const m=$('.sheet .meta');const keep=m.textContent;m.textContent='Looking up ISBN '+isbn+'…';lookup(isbn).then(x=>{if(!$('#af'))return;if(x){if(!$('#ft').value)$('#ft').value=x.title;if(!$('#fa').value)$('#fa').value=x.author;if(!$('#fg').value&&x.pages)$('#fg').value=x.pages;cover=x.cover;m.textContent='Found it. Check the details, add a price if you sell it, and save.';if(cover&&/^https:/.test(cover)){const i=new Image();i.className='cover';i.alt='';i.src=cover;$('.sheet h2').before(i)}}else m.textContent=keep+' No details found online, so type the title and author.'})}
   $('#af').onsubmit=async e=>{e.preventDefault();const d=readForm();if(cover)d.cover=cover;if(!d.title)return;if(!d.lend&&d.price===null){toast('Keep a copy to lend, or give it a sale price');return}const id=newLabel();await guard(store.save(id,{...d,label:id,loan:null,added:Date.now()}));store.log({action:'add',title:d.title,bookId:id,at:Date.now()});close();toast('Added: '+d.title);setTimeout(()=>flash(id),300)};
 }
 function openEdit(b){
@@ -403,11 +404,14 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&scan.strea
 
 // ---------- ISBN lookup (Open Library, then Google Books) ----------
 async function lookup(isbn){
+  let o=null,g=null;
   try{const r=await fetch('https://openlibrary.org/api/books?bibkeys=ISBN:'+isbn+'&format=json&jscmd=data');const j=await r.json();const d=j['ISBN:'+isbn];
-    if(d&&d.title)return{title:d.title+(d.subtitle?': '+d.subtitle:''),author:(d.authors||[]).map(a=>a.name).join(', '),cover:d.cover&&(d.cover.medium||d.cover.small)||''}}catch{}
-  try{const r=await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:'+isbn);const j=await r.json();const d=j.items&&j.items[0]&&j.items[0].volumeInfo;
-    if(d&&d.title)return{title:d.title+(d.subtitle?': '+d.subtitle:''),author:(d.authors||[]).join(', '),cover:d.imageLinks&&(d.imageLinks.thumbnail||'').replace('http:','https:')||''}}catch{}
-  return null;
+    if(d&&d.title)o={title:d.title+(d.subtitle?': '+d.subtitle:''),author:(d.authors||[]).map(a=>a.name).join(', '),pages:d.number_of_pages|0,cover:d.cover&&(d.cover.medium||d.cover.small)||''}}catch{}
+  if(!o||!o.author||!o.pages){try{const r=await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:'+isbn);const j=await r.json();const d=j.items&&j.items[0]&&j.items[0].volumeInfo;
+    if(d&&d.title)g={title:d.title+(d.subtitle?': '+d.subtitle:''),author:(d.authors||[]).join(', '),pages:d.pageCount|0,cover:d.imageLinks&&(d.imageLinks.thumbnail||'').replace('http:','https:')||''}}catch{}}
+  if(!o)return g;
+  if(g){o.author=o.author||g.author;o.pages=o.pages||g.pages;o.cover=o.cover||g.cover}
+  return o;
 }
 
 /* ---------- events ---------- */
