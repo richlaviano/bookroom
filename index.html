@@ -51,7 +51,7 @@ h1{font:800 clamp(34px,6vw,52px)/1.02 Syne,sans-serif;letter-spacing:-.02em;marg
 .plank{height:18px;background:linear-gradient(var(--wood),var(--wood2));border-top:2px solid #5a3a26;box-shadow:0 14px 30px rgba(0,0,0,.45)}
 .emptyshelf{align-self:center;margin:auto;text-align:center;color:var(--mute);max-width:420px;padding:20px}
 .emptyshelf h2{font:700 24px/1.2 Syne,sans-serif;color:var(--ink);margin:0 0 8px}
-.scanbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;margin-block:22px;align-items:center}
+.scanbar{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:10px;margin-block:22px;align-items:center}
 .btn{font:600 16px/1 Inter,sans-serif;border:0;border-radius:14px;padding:14px 18px;min-height:48px;cursor:pointer;background:var(--card);color:var(--ink);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
 .btn:hover{border-color:var(--mute)}.btn:active{transform:scale(.97)}
 .btn.primary{background:var(--coral);color:#2a0f06;border-color:var(--coral)}
@@ -88,8 +88,10 @@ input:focus,select:focus{outline:2px solid var(--coral);outline-offset:1px}
 .note{color:var(--mute);font-size:14px;padding:18px 4px}
 .hist{align-items:center;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:15px}
 .hist time{color:var(--mute);font-size:13px;white-space:nowrap}
-.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:5;box-shadow:0 10px 30px rgba(255,122,85,.35);padding-inline:28px}
-.fab:active{transform:translateX(-50%) scale(.97)}
+.fabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;gap:10px;width:max-content;max-width:calc(100% - 32px)}
+.fabs .btn{box-shadow:0 10px 30px rgba(0,0,0,.45)}.fabs .primary{box-shadow:0 10px 30px rgba(255,122,85,.35);padding-inline:26px}
+.fabs .alt{background:#2f2140;border-color:#4a3760}
+.err{color:var(--red);font-size:14px;min-height:20px;margin:-4px 0 6px}
 .scrim{position:fixed;inset:0;background:rgba(8,4,12,.6);backdrop-filter:blur(3px);z-index:10;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg2);border:1px solid var(--line);border-radius:24px 24px 0 0;width:min(560px,100%);max-height:92svh;overflow:auto;padding:22px max(20px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px));animation:up .28s cubic-bezier(.2,.9,.3,1)}
 @media(min-width:700px){.scrim{align-items:center}.sheet{border-radius:24px}}
@@ -111,8 +113,8 @@ input:focus,select:focus{outline:2px solid var(--coral);outline-offset:1px}
 .busy{display:flex;align-items:center;gap:12px;color:var(--mute)}
 .spin{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--coral);border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-@media(max-width:600px){.scanbar{grid-template-columns:minmax(0,1fr) auto}.scanbar .scanbtn{display:none}.stats{grid-template-columns:repeat(3,minmax(0,1fr));flex-basis:100%}.stat{padding:8px 12px}.stat b{font-size:22px}header{padding-top:20px}}
-@media(min-width:601px){.fab{display:none}body{padding-bottom:20px}}
+@media(max-width:600px){.scanbar{grid-template-columns:minmax(0,1fr) auto}.scanbar .scanbtn,.scanbar .typebtn{display:none}.stats{grid-template-columns:repeat(3,minmax(0,1fr));flex-basis:100%}.stat{padding:8px 12px}.stat b{font-size:22px}header{padding-top:20px}}
+@media(min-width:601px){.fabs{display:none}body{padding-bottom:20px}}
 .scanner{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column}
 .scanner video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .scanner .frame{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(78vw,360px);aspect-ratio:1.6;border-radius:18px;box-shadow:0 0 0 100vmax rgba(10,4,16,.55)}
@@ -153,6 +155,7 @@ input:focus,select:focus{outline:2px solid var(--coral);outline-offset:1px}
 <main class="wrap">
   <form class="scanbar" id="codeform" autocomplete="off">
     <button type="button" class="btn primary scanbtn" data-scan><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Scan a code</button>
+    <button type="button" class="btn typebtn" data-type><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg>Type an ISBN</button>
     <input id="q" placeholder="Search, or type an ISBN or label code" aria-label="Search or code">
     <button class="btn" type="submit">Go</button>
   </form>
@@ -166,7 +169,7 @@ input:focus,select:focus{outline:2px solid var(--coral);outline-offset:1px}
   <div id="view" class="list"></div>
 </main>
 
-<button class="btn primary fab" data-scan><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Scan</button>
+<div class="fabs"><button class="btn alt" data-type><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg>Type ISBN</button><button class="btn primary" data-scan><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Scan</button></div>
 <div id="layer"></div>
 </div>
 <div class="scanner" id="scanner" hidden>
@@ -258,7 +261,7 @@ function render(){
   $('#nAll').textContent=books.length;$('#nOut').textContent=out.length;
   const sh=$('#shelf');
   if(!books.length){
-    sh.innerHTML=`<div class="emptyshelf"><h2>An empty shelf</h2><p>Scan the barcode on the back of a book to add it, or load a few sample books to try things out.</p><button class="btn" id="seed">Load sample books</button></div>`;
+    sh.innerHTML=`<div class="emptyshelf"><h2>An empty shelf</h2><p>Scan the barcode on the back of a book or type its ISBN to add it, or load a few sample books to try things out.</p><button class="btn" id="seed">Load sample books</button></div>`;
     $('#seed').onclick=seed;
   }else{
     sh.innerHTML=sorted.filter(lends).map(b=>{const h=hash(b.id+b.title);const hgt=170+h%50,w=Math.max(34,Math.min(58,24+(b.title||'').length*0.9));
@@ -334,6 +337,7 @@ function openAdd(isbn,note){
   $('#cl').onclick=close;
   let cover='';
   if(isbn){const m=$('.sheet .meta');const keep=m.textContent;m.textContent='Looking up ISBN '+isbn+'…';lookup(isbn).then(x=>{if(!$('#af'))return;if(x){if(!$('#ft').value)$('#ft').value=x.title;if(!$('#fa').value)$('#fa').value=x.author;if(!$('#fg').value&&x.pages)$('#fg').value=x.pages;cover=x.cover;m.textContent='Found it. Check the details, add a price if you sell it, and save.';if(cover&&/^https:/.test(cover)){const i=new Image();i.className='cover';i.alt='';i.src=cover;$('.sheet h2').before(i)}}else m.textContent=keep+' No details found online, so type the title and author.'})}
+  $('#fi').onchange=()=>{const v=norm($('#fi').value);if(!isbnOk(v)||$('#ft').value)return;const m=$('.sheet .meta');m.textContent='Looking up ISBN '+v+'…';lookup(v).then(x=>{if(!$('#af'))return;if(!x){m.textContent='No details found online, so type the title and author.';return}$('#ft').value=$('#ft').value||x.title;$('#fa').value=$('#fa').value||x.author;if(!$('#fg').value&&x.pages)$('#fg').value=x.pages;cover=x.cover||cover;m.textContent='Found it. Check the details and save.'})};
   $('#af').onsubmit=async e=>{e.preventDefault();const d=readForm();if(cover)d.cover=cover;if(!d.title)return;if(!d.lend&&d.price===null){toast('Keep a copy to lend, or give it a sale price');return}const id=newLabel();await guard(store.save(id,{...d,label:id,loan:null,added:Date.now()}));store.log({action:'add',title:d.title,bookId:id,at:Date.now()});close();toast('Added: '+d.title);setTimeout(()=>flash(id),300)};
 }
 function openEdit(b){
@@ -400,6 +404,28 @@ $('#torch').onclick=async()=>{try{torchOn=!torchOn;await scan.track.applyConstra
 $('#scanclose').onclick=stopScan;
 $('#scanform').onsubmit=e=>{e.preventDefault();const v=$('#scantype').value;$('#scantype').value='';stopScan();handleCode(v)};
 document.querySelectorAll('[data-scan]').forEach(b=>b.onclick=startScan);
+// ---------- type an ISBN by hand (books with no barcode) ----------
+function isbnOk(raw){
+  const c=String(raw||'').toUpperCase().replace(/[^0-9X]/g,'');
+  if(/^\d{9}[\dX]$/.test(c)){let t=0;for(let i=0;i<10;i++)t+=(c[i]==='X'?10:+c[i])*(10-i);return t%11===0}
+  if(/^\d{13}$/.test(c))return ean13ok(c);
+  return false;
+}
+function openIsbn(){
+  sheet(`<h2>Type an ISBN</h2><p class="meta">For books with no barcode. The ISBN is a 10 or 13 digit number, usually on the back cover or on the copyright page inside.</p>
+  <form id="if" autocomplete="off"><div class="field"><label for="ii">ISBN</label><input id="ii" inputmode="numeric" placeholder="978-0-00-000000-0" autofocus></div><p class="err" id="ie"></p>
+  <div class="actions"><button class="btn primary">Look up book</button><button type="button" class="btn ghost" id="cl">Cancel</button></div></form>
+  <p class="meta" style="margin-top:14px">No ISBN at all? <button type="button" class="btn ghost" id="noisbn" style="min-height:40px;padding:8px 12px">Add it by title instead</button></p>`);
+  setTimeout(()=>{try{$('#ii').focus()}catch{}},50);
+  $('#cl').onclick=close;$('#noisbn').onclick=()=>openAdd('');
+  $('#ii').oninput=()=>{$('#ie').textContent=''};
+  $('#if').onsubmit=e=>{e.preventDefault();const v=$('#ii').value;const d=v.replace(/[^0-9Xx]/g,'');
+    if(!d){$('#ie').textContent='Type the numbers from the book.';return}
+    if(d.length!==10&&d.length!==13){$('#ie').textContent='An ISBN has 10 or 13 digits. This has '+d.length+'.';return}
+    if(!isbnOk(d)){$('#ie').textContent='That number doesn’t check out as an ISBN. Look for a typo.';return}
+    close();handleCode(d)};
+}
+document.querySelectorAll('[data-type]').forEach(b=>b.onclick=openIsbn);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&scan.stream)stopScan()});
 
 // ---------- ISBN lookup (Open Library, then Google Books) ----------
