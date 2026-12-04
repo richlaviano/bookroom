@@ -1,0 +1,16 @@
+rules_version = '2';
+// Only volunteers listed below can read or change the book room catalog.
+// To add a volunteer, add their Google email to the list and publish the rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isVolunteer() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in [
+          // "volunteer@example.com",
+        ];
+    }
+    match /{document=**} {
+      allow read, write: if isVolunteer();
+    }
+  }
+}

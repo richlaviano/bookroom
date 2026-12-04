@@ -1,0 +1,13 @@
+# Book Room — The church in Raleigh
+
+A phone app (installable web app) for the church book room: scan a book's barcode
+with the live camera to lend, return or sell it.
+
+- `index.html` — the whole app (live scanner, catalog, lending, sales, QR labels)
+- `config.js` — Firebase settings; leave `apiKey` empty for demo mode (one device only)
+- `firestore.rules` — only listed volunteer Google accounts can read or write
+- `manifest.webmanifest`, `sw.js`, `icon*` — "Add to Home Screen" support
+
+Scanning uses the browser's built-in BarcodeDetector where available (Android Chrome)
+and ZXing everywhere else (iPhone Safari). New ISBNs are looked up on Open Library,
+then Google Books. The camera only works over https, which GitHub Pages provides.
