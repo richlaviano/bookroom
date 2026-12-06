@@ -222,7 +222,7 @@ header .stats{grid-column:1/-1;max-width:none}
   <div class="panel">
     <h2>Books</h2><p class="meta">Change prices and stock here. Tap a title to edit details or remove it.</p>
     <div class="toolbar"><input id="invq" placeholder="Search books" aria-label="Search inventory"><select id="invf" aria-label="Show"><option value="all">All books</option><option value="sale">For sale</option><option value="low">Low stock</option><option value="lend">Lending only</option></select><button class="btn sm primary" id="invadd" type="button">Add book</button><button class="btn sm" id="invcsv" type="button">Download list</button></div>
-    <div class="scroll"><table class="inv stack"><thead><tr><th>Book</th><th>ISBN</th><th>Pages</th><th>Lend copy</th><th>Price</th><th>For sale</th></tr></thead><tbody id="invrows"></tbody></table></div>
+    <div class="scroll"><table class="inv stack"><thead><tr><th>Book</th><th>ISBN</th><th>Pages</th><th>Lend copy</th><th>Price</th><th>For sale</th><th></th></tr></thead><tbody id="invrows"></tbody></table></div>
   </div>
   <div class="panel" id="userpanel" hidden>
     <h2>Users</h2><p class="meta">Add each volunteer's email and choose what they can do. Then ask them to open the app and tap <b>First time? Create your password</b>, or sign in with Google using that email.</p>
@@ -387,7 +387,7 @@ function render(){
   }
   const q=$('#q').value.trim().toLowerCase(),v=$('#view');
   if(tab==='log'){
-    v.innerHTML=hist.length?hist.map(e=>`<div class="hist"><span class="pill ${e.action==='out'?'out':'on'}">${e.action==='out'?'Out':e.action==='in'?'Back':'Added'}</span><span><b>${esc(e.title)}</b>${e.name?' · '+esc(e.name):''}</span><time>${esc(ago(e.at))}</time></div>`).join(''):'<p class="note">Check-outs, returns and new books will appear here.</p>';
+    v.innerHTML=hist.length?hist.map(e=>`<div class="hist"><span class="pill ${e.action==='out'?'out':'on'}">${e.action==='out'?'Out':e.action==='in'?'Back':e.action==='del'?'Deleted':'Added'}</span><span><b>${esc(e.title)}</b>${e.name?' · '+esc(e.name):''}</span><time>${esc(ago(e.at))}</time></div>`).join(''):'<p class="note">Check-outs, returns and new books will appear here.</p>';
     return;
   }
   if(tab==='sales'){
@@ -458,11 +458,19 @@ function openAdd(isbn,note){
   $('#fi').onchange=()=>{const v=norm($('#fi').value);if(!isbnOk(v)||$('#ft').value)return;const m=$('.sheet .meta');m.textContent='Looking up ISBN '+v+'…';lookup(v).then(x=>{if(!$('#af'))return;if(!x){m.textContent='No details found online, so type the title and author.';return}$('#ft').value=$('#ft').value||x.title;$('#fa').value=$('#fa').value||x.author;if(!$('#fg').value&&x.pages)$('#fg').value=x.pages;cover=x.cover||cover;m.textContent='Found it. Check the details and save.'})};
   $('#af').onsubmit=async e=>{e.preventDefault();const d=readForm();if(cover)d.cover=cover;if(!d.title)return;if(!d.lend&&d.price===null){toast('Keep a copy to lend, or give it a sale price');return}const id=newLabel();await guard(store.save(id,{...d,label:id,loan:null,added:Date.now()}));store.log({action:'add',title:d.title,bookId:id,at:Date.now()});close();toast('Added: '+d.title);setTimeout(()=>flash(id),300)};
 }
+function confirmDelete(b,back){
+  if(!canInv()){toast('Only inventory managers can delete books.');return}
+  sheet(`<h2>Delete this book?</h2><p class="meta"><b style="color:var(--ink)">${esc(b.title)}</b>${b.author?' by '+esc(b.author):''} will be removed from the catalog for everyone. This can’t be undone. Past sales stay in the Sales list.</p>
+  ${b.loan?`<div class="loanbox">This book is still checked out to <b>${esc(b.loan.name)}</b>.</div>`:''}
+  <div class="actions"><button class="btn" id="delyes" style="background:var(--red);border-color:var(--red);color:#1a0006">Delete book</button><button class="btn ghost" id="delno">Keep it</button></div>`);
+  $('#delno').onclick=()=>back?back():close();
+  $('#delyes').onclick=async()=>{$('#delyes').disabled=true;await guard(store.remove(b.id));store.log({action:'del',title:b.title,bookId:b.id,at:Date.now()});close();toast('Deleted: '+b.title)};
+}
 function openEdit(b){
-  sheet(`<h2>Edit book</h2><p class="meta">Label ${esc(b.label)}</p><form id="ef">${form(b)}<div class="actions"><button class="btn primary">Save</button><button type="button" class="btn ghost" id="cl">Cancel</button></div></form><div class="actions"><button class="btn danger" id="del">Remove from catalog</button></div>`);
+  sheet(`<h2>Edit book</h2><p class="meta">Label ${esc(b.label)}</p><form id="ef">${form(b)}<div class="actions"><button class="btn primary">Save</button><button type="button" class="btn ghost" id="cl">Cancel</button></div></form><div class="actions"><button class="btn danger" id="del">Delete book</button></div>`);
   $('#cl').onclick=()=>openBook(b);
   $('#ef').onsubmit=async e=>{e.preventDefault();const d=readForm();if(!d.title)return;const {id,...rest}=b;await guard(store.save(b.id,{...rest,...d}));close();toast('Saved')};
-  $('#del').onclick=e=>{if(e.target.dataset.sure){guard(store.remove(b.id));close();toast('Removed: '+b.title)}else{e.target.dataset.sure=1;e.target.textContent='Tap again to remove for good'}};
+  $('#del').onclick=()=>confirmDelete(b,()=>openEdit(b));
 }
 async function guard(p){try{await p}catch(e){toast(e&&e.code==='permission-denied'?'Your account isn’t allowed to make that change.':'Could not save. Try again.')}}
 function flash(id){const el=document.querySelector(`.spine[data-id="${CSS.escape(id)}"]`);if(el){el.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit')}}
@@ -493,7 +501,7 @@ function renderAdmin(){
     <td data-l="ISBN" class="num">${esc(b.isbn||'—')}</td><td data-l="Pages" class="num">${b.pages>0?b.pages|0:'—'}</td>
     <td data-l="Lend copy">${lends(b)?'Yes':'No'}</td>
     <td data-l="Price"><input type="number" min="0" step="0.01" inputmode="decimal" data-price value="${sells(b)?b.price:''}" placeholder="Not sold" aria-label="Price"></td>
-    <td data-l="For sale"><span class="step"><button type="button" data-d="-1" aria-label="One fewer">−</button><b class="${sells(b)&&(b.stock|0)<=LOW?'low':''}">${b.stock|0}</b><button type="button" data-d="1" aria-label="One more">+</button></span></td></tr>`).join(''):`<tr><td class="wide" colspan="6"><p class="note">${books.length?'No books match.':'No books yet. Tap Add book, or scan one from the main screen.'}</p></td></tr>`;
+    <td data-l="For sale"><span class="step"><button type="button" data-d="-1" aria-label="One fewer">−</button><b class="${sells(b)&&(b.stock|0)<=LOW?'low':''}">${b.stock|0}</b><button type="button" data-d="1" aria-label="One more">+</button></span></td><td data-l=" "><button type="button" class="btn sm danger" data-del>Delete</button></td></tr>`).join(''):`<tr><td class="wide" colspan="7"><p class="note">${books.length?'No books match.':'No books yet. Tap Add book, or scan one from the main screen.'}</p></td></tr>`;
   $('#userpanel').hidden=!isAdmin();
   if(isAdmin()){
     const rows=[...users].sort((a,b)=>(a.name||a.id).localeCompare(b.name||b.id));
@@ -504,6 +512,7 @@ function renderAdmin(){
 $('#invrows').addEventListener('click',async e=>{
   const tr=e.target.closest('[data-inv]');if(!tr)return;const b=books.find(x=>x.id===tr.dataset.inv);if(!b)return;
   if(e.target.closest('[data-open]')){openEdit(b);return}
+  if(e.target.closest('[data-del]')){confirmDelete(b);return}
   const d=e.target.closest('[data-d]');if(!d)return;
   const n=Math.max(0,(b.stock|0)+(+d.dataset.d));if(n===(b.stock|0))return;
   const {id,...rest}=b;const nb={...rest,stock:n};if(!sells(b)&&n>0)toast('Set a price too, so it can be sold.');
