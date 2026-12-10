@@ -58,6 +58,9 @@ h1{font:800 clamp(34px,6vw,52px)/1.02 Syne,sans-serif;letter-spacing:-.02em;marg
 .btn.primary:hover{background:var(--coral2)}
 .btn.mint{background:var(--mint);color:#06281f;border-color:var(--mint)}
 .btn.ghost{background:transparent}
+.btn.light{background:#fff;color:#000;border-color:#fff}.btn.light:hover{background:#ece6f2;border-color:#ece6f2}
+.btn.wide{width:100%}
+.orline{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px;margin:16px 0 10px}.orline::before,.orline::after{content:"";flex:1;height:1px;background:var(--line)}
 .btn.danger{color:var(--red);background:transparent}
 .btn svg{width:22px;height:22px}
 input,select{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:13px 14px;width:100%;min-height:48px}
@@ -223,7 +226,7 @@ header .stats{grid-column:1/-1;max-width:none}
 </main>
 
 <section class="admin wrap" id="admin" hidden>
-  <div class="adminhead"><div><button class="link" id="adminback">← Back to books</button><h1>Inventory</h1></div><div class="who"><span id="adminwho"></span></div></div>
+  <div class="adminhead"><div><button class="btn light sm" id="adminback" style="margin-bottom:10px">← Back to books</button><h1>Inventory</h1></div><div class="who"><span id="adminwho"></span></div></div>
   <div class="sumrow" id="invsum"></div>
   <div class="panel">
     <h2>Books</h2><p class="meta">Change prices and stock here. Tap a title to edit details or remove it.</p>
@@ -433,7 +436,7 @@ function openBook(b){
   :`<form id="co"><div class="field"><label for="who">Borrower (for check out)</label><input id="who" list="names" placeholder="Name"><datalist id="names">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
   <div class="field"><label for="due">Due back</label><input id="due" type="date" value="${plusDays(14)}" min="${today()}"></div></form>
   <div class="actions"><button class="btn primary" form="co" ${ro()}>Check Out</button>${sellBtn}</div>`}
-  <div class="actions center"><button type="button" class="btn ghost" id="cl">Close</button></div>
+  <div class="actions center"><button type="button" class="btn light" id="cl">Close</button></div>
   ${qr?`<div class="qr"><div class="code">${qr}</div><div><b>Label ${esc(b.label)}</b><br><small>Tape a printout of this code inside the cover. Scanning it finds this book, even without an ISBN.</small></div></div>`:''}
   <div class="actions"><button class="btn ghost" id="ed" ${ro()} ${canInv()?'':'hidden'}>Edit details</button></div>`);
   $('#cl').onclick=close;$('#ed').onclick=()=>openEdit(b);
@@ -446,23 +449,34 @@ function openBook(b){
 const fresh=b=>books.find(x=>x.id===b.id)||b;
 function backToList(){close();tab='all';setTab();if(location.hash)history.replaceState(null,'',location.pathname+location.search);route();render();scrollTo({top:document.querySelector('main.wrap').offsetTop-10,behavior:'smooth'})}
 function verifySale(b,attempt){
-  verify={onCode:c=>{
+  sheet(`<h2>${attempt>1?'Try again':'Confirm the book'}</h2><p class="meta">To sell <b style="color:var(--ink)">${esc(b.title)}</b>, scan its barcode or type its ISBN.</p>
+  <div class="actions"><button type="button" class="btn sell wide" id="vscan">Scan barcode</button></div>
+  <div class="orline">or</div>
+  <form id="vf" autocomplete="off"><div class="field"><label for="vi">ISBN or label code</label><input id="vi" inputmode="numeric" placeholder="978-0-00-000000-0" enterkeyhint="go"></div><div class="actions"><button class="btn primary">Confirm ISBN</button></div></form>
+  <div class="actions center"><button type="button" class="btn light" id="cl">Cancel</button></div>`);
+  $('#cl').onclick=()=>openBook(fresh(b));
+  $('#vscan').onclick=()=>scanToVerify(b,attempt);
+  $('#vf').onsubmit=e=>{e.preventDefault();const c=norm($('#vi').value);if(!c){toast('Type the ISBN from the book');return}checkSale(b,attempt,c)};
+}
+function scanToVerify(b,attempt){
+  verify={onCode:c=>checkSale(b,attempt,c),onCancel:()=>verifySale(fresh(b),attempt)};
+  startScan();
+  $('#scanhint').textContent=(attempt>1?'Second try. ':'')+'To confirm the sale, scan the barcode on “'+b.title+'”';
+}
+function checkSale(b,attempt,c){
       const ok=c===b.label||(b.isbn&&c===b.isbn);
       if(ok){openSale(fresh(b));return}
       const other=books.find(x=>x.label===c||(x.isbn&&x.isbn===c));
       const what=other?`<b>${esc(other.title)}</b>`:`code <b>${esc(c)}</b>`;
       if(attempt<2){
-        sheet(`<h2>That’s not the same book</h2><div class="mismatch">You scanned ${what}, but you chose <b>${esc(b.title)}</b>.</div><p class="meta">Make sure you’re holding the right book, then scan its barcode again.</p>
-        <div class="actions"><button class="btn primary" id="again">Scan again</button></div><div class="actions center"><button class="btn ghost" id="cl">Cancel</button></div>`);
-        $('#again').onclick=()=>verifySale(b,2);$('#cl').onclick=()=>openBook(fresh(b));
+        sheet(`<h2>That’s not the same book</h2><div class="mismatch">You entered ${what}, but you chose <b>${esc(b.title)}</b>.</div><p class="meta">Make sure you’re holding the right book, then scan or type its ISBN again.</p>
+        <div class="actions"><button class="btn primary" id="again">Try again</button></div><div class="actions center"><button class="btn ghost" id="cl">Cancel</button></div>`);
+        $('#again').onclick=()=>verifySale(fresh(b),2);$('#cl').onclick=()=>openBook(fresh(b));
       }else{
-        sheet(`<h2>Still not a match</h2><div class="mismatch">You scanned ${what}, but you chose <b>${esc(b.title)}</b>.</div><p class="meta" style="font-size:18px;color:var(--ink);font-weight:600">Ask a Bookroom Serving One to help you.</p>
+        sheet(`<h2>Still not a match</h2><div class="mismatch">You entered ${what}, but you chose <b>${esc(b.title)}</b>.</div><p class="meta" style="font-size:18px;color:var(--ink);font-weight:600">Ask a Bookroom Serving One to help you.</p>
         <div class="actions center"><button class="btn danger" id="abort" style="border:1px solid var(--red)">Cancel the sale</button></div>`);
         $('#abort').onclick=()=>{backToList();toast('Sale cancelled')};
-      }},
-    onCancel:()=>openBook(fresh(b))};
-  startScan();
-  $('#scanhint').textContent=(attempt>1?'Second try. ':'')+'To confirm the sale, scan the barcode on “'+b.title+'”';
+      }
 }
 function openSale(b){
   if(!(sells(b)&&(b.stock|0)>0)){toast('No copies left to sell');openBook(b);return}
@@ -519,8 +533,27 @@ function route(){
   if(want){renderAdmin();scrollTo(0,0)}
 }
 addEventListener('hashchange',route);
-$('#adminbtn').onclick=()=>{location.hash='admin'};
-$('#adminback').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);route()};
+$('#adminbtn').onclick=()=>{history.replaceState(history.state,'',location.pathname+location.search+'#admin');route()};
+$('#adminback').onclick=()=>{history.replaceState(history.state,'',location.pathname+location.search);route()};
+/* ---------- phone back key: ask before leaving the app ---------- */
+let guarded=false;
+function guard_(){if(guarded)return;try{history.replaceState({br:'base'},'',location.href);history.pushState({br:'guard'},'',location.href);guarded=true}catch{}}
+addEventListener('pointerdown',guard_,{capture:true});addEventListener('keydown',guard_,{capture:true});
+function goBooks(){
+  if(scan.stream||!$('#scanner').hidden)stopScan();
+  close();
+  if(location.hash)history.replaceState(history.state,'',location.pathname+location.search);
+  route();tab='all';setTab();render();
+}
+addEventListener('popstate',e=>{
+  if(!guarded||(e.state&&e.state.br==='guard'))return;
+  guarded=false;
+  if(scan.stream||!$('#scanner').hidden)stopScan();
+  sheet(`<h2>Leave Book Room?</h2><p class="meta">Are you trying to exit the app?</p>
+  <div class="actions"><button class="btn primary" id="exitno">No, go to books</button><button class="btn light" id="exityes">Yes, exit</button></div>`);
+  $('#exitno').onclick=()=>{guard_();goBooks()};
+  $('#exityes').onclick=()=>{close();history.back();setTimeout(()=>{try{window.close()}catch{}toast('Close Book Room from your phone’s app switcher.')},400)};
+});
 $('#invq').oninput=renderAdmin;$('#invf').onchange=renderAdmin;
 $('#invadd').onclick=()=>openAdd('');
 
