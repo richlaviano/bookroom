@@ -100,6 +100,10 @@ input:focus,select:focus{outline:2px solid var(--coral);outline-offset:1px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .actions .btn{flex:1 1 140px}
+.actions.center{justify-content:center;margin-top:10px}.actions.center .btn{flex:0 1 220px}
+.btn.sell{background:var(--gold);color:#2a1a00;border-color:var(--gold)}.btn.sell:disabled{background:var(--card);color:var(--mute);border-color:var(--line)}
+.mismatch{background:color-mix(in srgb,var(--red) 14%,var(--card));border:1px solid color-mix(in srgb,var(--red) 40%,transparent);border-radius:14px;padding:14px;margin-bottom:6px}
+.mismatch b{color:var(--ink)}
 .loanbox{background:var(--card);border-radius:14px;padding:14px;margin-bottom:14px}
 .loanbox b{color:var(--coral2)}
 .qr{display:flex;gap:16px;align-items:center;background:var(--card);border-radius:14px;padding:12px;margin-top:14px}
@@ -421,25 +425,55 @@ const ro=()=>canWrite?'':'disabled';
 function openBook(b){
   const qr=window.qrcode?(()=>{const q=qrcode(0,'M');q.addData(b.label);q.make();return q.createSvgTag(4,2)})():'';
   const names=[...new Set(hist.filter(e=>e.name).map(e=>e.name))];
-  sheet(`${b.cover&&/^https:\/\//.test(b.cover)?`<img class="cover" alt="" src="${esc(b.cover)}">`:''}<h2>${esc(b.title)}</h2><p class="meta">${esc(b.author||'Unknown author')}${b.pages>0?' · '+(b.pages|0)+' pages':''}${b.category?' · '+esc(b.category):''}${b.isbn?' · ISBN '+esc(b.isbn):''}</p>
-  ${!lends(b)?'':b.loan?`<div class="loanbox">With <b>${esc(b.loan.name)}</b> since ${esc(nice(b.loan.out))}.<br>${isLate(b)?'<b>Overdue</b>, was due '+esc(nice(b.loan.due)):'Due back '+esc(nice(b.loan.due))}.</div>
-  <div class="actions"><button class="btn mint" id="ret" ${ro()}>Mark returned</button><button class="btn ghost" id="cl">Close</button></div>`
-  :`<form id="co"><div class="field"><label for="who">Borrower</label><input id="who" required list="names" placeholder="Name"><datalist id="names">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
-  <div class="field"><label for="due">Due back</label><input id="due" type="date" value="${plusDays(14)}" min="${today()}"></div>
-  <div class="actions"><button class="btn primary" ${ro()}>Check out</button><button type="button" class="btn ghost" id="cl">Close</button></div></form>`}
-  ${sells(b)?`<form class="salebox" id="sf"><h3>Sell a copy <span>${money(b.price)}</span></h3>${(b.stock|0)>0?`<div class="two"><div class="field"><label for="sq">Quantity (${b.stock|0} left)</label><input id="sq" type="number" min="1" max="${b.stock|0}" value="1" inputmode="numeric"></div><div class="field"><label for="sm">Paid by</label><select id="sm"><option>Cash</option><option>Card</option><option>Check</option><option>Other</option></select></div></div><button class="btn primary" style="width:100%" id="sb" ${ro()}>Record sale · ${money(b.price)}</button>`:'<p class="meta" style="margin:0">Sold out. Edit the book to add more copies.</p>'}</form>`:''}
-  ${lends(b)?'':'<div class="actions"><button type="button" class="btn ghost" id="cl">Close</button></div>'}
+  const canSell=sells(b)&&(b.stock|0)>0;
+  const sellBtn=`<button type="button" class="btn sell" id="sellbtn" ${canSell?ro():'disabled'}>${canSell?'Sell · '+money(b.price):sells(b)?'Sold out':'Not for sale'}</button>`;
+  sheet(`${b.cover&&/^https:\/\//.test(b.cover)?`<img class="cover" alt="" src="${esc(b.cover)}">`:''}<h2>${esc(b.title)}</h2><p class="meta">${esc(b.author||'Unknown author')}${b.pages>0?' · '+(b.pages|0)+' pages':''}${b.category?' · '+esc(b.category):''}${b.isbn?' · ISBN '+esc(b.isbn):''}${sells(b)?' · '+(b.stock|0)+' for sale':''}</p>
+  ${!lends(b)?`<div class="actions">${sellBtn}</div>`:b.loan?`<div class="loanbox">With <b>${esc(b.loan.name)}</b> since ${esc(nice(b.loan.out))}.<br>${isLate(b)?'<b>Overdue</b>, was due '+esc(nice(b.loan.due)):'Due back '+esc(nice(b.loan.due))}.</div>
+  <div class="actions"><button class="btn mint" id="ret" ${ro()}>Mark returned</button>${sellBtn}</div>`
+  :`<form id="co"><div class="field"><label for="who">Borrower (for check out)</label><input id="who" list="names" placeholder="Name"><datalist id="names">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
+  <div class="field"><label for="due">Due back</label><input id="due" type="date" value="${plusDays(14)}" min="${today()}"></div></form>
+  <div class="actions"><button class="btn primary" form="co" ${ro()}>Check Out</button>${sellBtn}</div>`}
+  <div class="actions center"><button type="button" class="btn ghost" id="cl">Close</button></div>
   ${qr?`<div class="qr"><div class="code">${qr}</div><div><b>Label ${esc(b.label)}</b><br><small>Tape a printout of this code inside the cover. Scanning it finds this book, even without an ISBN.</small></div></div>`:''}
   <div class="actions"><button class="btn ghost" id="ed" ${ro()} ${canInv()?'':'hidden'}>Edit details</button></div>`);
   $('#cl').onclick=close;$('#ed').onclick=()=>openEdit(b);
-  if(sells(b)&&(b.stock|0)>0){
-    const q=()=>Math.max(1,Math.min(b.stock|0,parseInt($('#sq').value)||1));
-    $('#sq').oninput=()=>{$('#sb').textContent='Record sale · '+money(q()*b.price)};
-    $('#sf').onsubmit=async e=>{e.preventDefault();const qty=q(),total=Math.round(qty*b.price*100)/100,method=$('#sm').value;const {id,...rest}=b;await guard(store.save(b.id,{...rest,stock:(b.stock|0)-qty}));store.sale({bookId:b.id,title:b.title,qty,price:b.price,total,method,at:Date.now()});close();toast('Sold '+(qty>1?qty+' × ':'')+b.title+' · '+money(total))};
-  }
+  if(canSell)$('#sellbtn').onclick=()=>verifySale(b,1);
   if(!lends(b))return;
   if(b.loan)$('#ret').onclick=async()=>{const n=b.loan.name;const {loan,id,...rest}=b;await guard(store.save(b.id,{...rest,loan:null}));store.log({action:'in',title:b.title,bookId:b.id,name:n,at:Date.now()});close();toast('Returned: '+b.title);flash(b.id)};
-  else $('#co').onsubmit=async e=>{e.preventDefault();const name=$('#who').value.trim();if(!name)return;const due=$('#due').value||plusDays(14);const {id,...rest}=b;await guard(store.save(b.id,{...rest,loan:{name,out:today(),due}}));store.log({action:'out',title:b.title,bookId:b.id,name,at:Date.now()});close();toast(b.title+' checked out to '+name)};
+  else $('#co').onsubmit=async e=>{e.preventDefault();const name=$('#who').value.trim();if(!name){toast('Type the borrower’s name to check out');$('#who').focus();return}const due=$('#due').value||plusDays(14);const {id,...rest}=b;await guard(store.save(b.id,{...rest,loan:{name,out:today(),due}}));store.log({action:'out',title:b.title,bookId:b.id,name,at:Date.now()});close();toast(b.title+' checked out to '+name)};
+}
+/* ---------- sell: scan to confirm it's the right book ---------- */
+const fresh=b=>books.find(x=>x.id===b.id)||b;
+function backToList(){close();tab='all';setTab();if(location.hash)history.replaceState(null,'',location.pathname+location.search);route();render();scrollTo({top:document.querySelector('main.wrap').offsetTop-10,behavior:'smooth'})}
+function verifySale(b,attempt){
+  verify={onCode:c=>{
+      const ok=c===b.label||(b.isbn&&c===b.isbn);
+      if(ok){openSale(fresh(b));return}
+      const other=books.find(x=>x.label===c||(x.isbn&&x.isbn===c));
+      const what=other?`<b>${esc(other.title)}</b>`:`code <b>${esc(c)}</b>`;
+      if(attempt<2){
+        sheet(`<h2>That’s not the same book</h2><div class="mismatch">You scanned ${what}, but you chose <b>${esc(b.title)}</b>.</div><p class="meta">Make sure you’re holding the right book, then scan its barcode again.</p>
+        <div class="actions"><button class="btn primary" id="again">Scan again</button></div><div class="actions center"><button class="btn ghost" id="cl">Cancel</button></div>`);
+        $('#again').onclick=()=>verifySale(b,2);$('#cl').onclick=()=>openBook(fresh(b));
+      }else{
+        sheet(`<h2>Still not a match</h2><div class="mismatch">You scanned ${what}, but you chose <b>${esc(b.title)}</b>.</div><p class="meta" style="font-size:18px;color:var(--ink);font-weight:600">Ask a Bookroom Serving One to help you.</p>
+        <div class="actions center"><button class="btn danger" id="abort" style="border:1px solid var(--red)">Cancel the sale</button></div>`);
+        $('#abort').onclick=()=>{backToList();toast('Sale cancelled')};
+      }},
+    onCancel:()=>openBook(fresh(b))};
+  startScan();
+  $('#scanhint').textContent=(attempt>1?'Second try. ':'')+'To confirm the sale, scan the barcode on “'+b.title+'”';
+}
+function openSale(b){
+  if(!(sells(b)&&(b.stock|0)>0)){toast('No copies left to sell');openBook(b);return}
+  sheet(`<h2>Sell ${esc(b.title)}</h2><p class="meta">Book confirmed ✓ · ${money(b.price)} each · ${b.stock|0} left</p>
+  <form id="sf"><div class="two"><div class="field"><label for="sq">Quantity</label><input id="sq" type="number" min="1" max="${b.stock|0}" value="1" inputmode="numeric"></div><div class="field"><label for="sm">Paid by</label><select id="sm"><option>Cash</option><option>Card</option><option>Check</option><option>Other</option></select></div></div>
+  <div class="actions"><button class="btn sell" id="sb" ${ro()}>Record sale · ${money(b.price)}</button></div></form>
+  <div class="actions center"><button type="button" class="btn ghost" id="cl">Cancel</button></div>`);
+  $('#cl').onclick=()=>openBook(b);
+  const q=()=>Math.max(1,Math.min(b.stock|0,parseInt($('#sq').value)||1));
+  $('#sq').oninput=()=>{$('#sb').textContent='Record sale · '+money(q()*b.price)};
+  $('#sf').onsubmit=async e=>{e.preventDefault();$('#sb').disabled=true;const qty=q(),total=Math.round(qty*b.price*100)/100,method=$('#sm').value;const {id,...rest}=b;await guard(store.save(b.id,{...rest,stock:(b.stock|0)-qty}));store.sale({bookId:b.id,title:b.title,qty,price:b.price,total,method,at:Date.now()});close();toast('Sold '+(qty>1?qty+' × ':'')+b.title+' · '+money(total))};
 }
 function form(b,isbn){
   return `<div class="field"><label for="ft">Title</label><input id="ft" required value="${esc(b.title||'')}"></div>
@@ -561,6 +595,7 @@ function handleCode(raw){
 }
 // ---------- live camera scanner ----------
 const ean13ok=c=>{if(!/^\d{13}$/.test(c))return true;let t=0;for(let i=0;i<12;i++)t+=+c[i]*(i%2?3:1);return (10-t%10)%10===+c[12]};
+let verify=null;
 let scan={stream:null,reader:null,timer:0,last:'',hits:0,track:null};
 function beep(){try{navigator.vibrate&&navigator.vibrate(60);const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=1320;g.gain.value=.08;o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.09);setTimeout(()=>a.close(),300)}catch{}}
 function found(raw){
@@ -569,7 +604,7 @@ function found(raw){
   const need=/^BR[0-9A-Z]{5}$/.test(c)?1:2; // QR labels are self-checking; barcodes must read the same twice
   if(scan.hits<need||$('#scanner').classList.contains('ok'))return;
   $('#scanner').classList.add('ok');beep();
-  setTimeout(()=>{stopScan();handleCode(c)},220);
+  const v=verify;setTimeout(()=>{stopScan();v?v.onCode(c):handleCode(c)},220);
 }
 async function startScan(){
   close();scan.last='';scan.hits=0;
@@ -596,6 +631,7 @@ async function startScan(){
   }
 }
 function stopScan(){
+  verify=null;
   clearTimeout(scan.timer);
   try{scan.reader&&scan.reader.reset()}catch{}
   if(scan.stream)scan.stream.getTracks().forEach(t=>t.stop());
@@ -603,8 +639,8 @@ function stopScan(){
 }
 let torchOn=false;
 $('#torch').onclick=async()=>{try{torchOn=!torchOn;await scan.track.applyConstraints({advanced:[{torch:torchOn}]})}catch{}};
-$('#scanclose').onclick=stopScan;
-$('#scanform').onsubmit=e=>{e.preventDefault();const v=$('#scantype').value;$('#scantype').value='';stopScan();handleCode(v)};
+$('#scanclose').onclick=()=>{const v=verify;stopScan();if(v)v.onCancel()};
+$('#scanform').onsubmit=e=>{e.preventDefault();const t=$('#scantype').value;$('#scantype').value='';const v=verify;stopScan();const c=norm(t);if(!c)return;v?v.onCode(c):handleCode(c)};
 document.querySelectorAll('[data-scan]').forEach(b=>b.onclick=startScan);
 // ---------- type an ISBN by hand (books with no barcode) ----------
 function isbnOk(raw){
