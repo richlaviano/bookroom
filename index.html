@@ -137,6 +137,7 @@ input:focus,select:focus{outline:2px solid var(--coral);outline-offset:1px}
 .rolepill{font-size:12px;font-weight:600;border-radius:99px;padding:2px 8px;background:var(--card);color:var(--gold)}
 header{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:start}
 header .stats{grid-column:1/-1;max-width:none}
+.statsband .stats{max-width:none;margin-top:18px}
 .adminbtn{justify-self:end;margin-top:6px;min-height:44px;padding:10px 18px;font-size:15px;font-weight:700;background:#e5383b;color:#000;border-color:#e5383b}
 .adminbtn:hover{background:#f25558;border-color:#f25558}
 .admin{padding-block:20px 40px}
@@ -193,11 +194,12 @@ header .stats{grid-column:1/-1;max-width:none}
   <div class="wrap">
     <header>
       <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
-      <div class="stats" id="stats"></div>
     </header>
   </div>
   <div class="wrap"><div class="shelf" id="shelf" aria-label="Shelf"></div></div>
   <div class="plank"></div>
+</div>
+<div class="wrap statsband"><div class="stats" id="stats"></div>
 </div>
 
 <main class="wrap">
@@ -479,7 +481,7 @@ function flash(id){const el=document.querySelector(`.spine[data-id="${CSS.escape
 function route(){
   const want=location.hash==='#admin'&&canInv();
   $('#admin').hidden=!want;
-  document.querySelector('.shelfband').hidden=want;document.querySelector('main.wrap').hidden=want;
+  document.querySelector('.shelfband').hidden=want;document.querySelector('.statsband').hidden=want;document.querySelector('main.wrap').hidden=want;
   if(want){renderAdmin();scrollTo(0,0)}
 }
 addEventListener('hashchange',route);
