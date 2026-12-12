@@ -31,10 +31,10 @@ header{padding-block:28px 18px;display:flex;flex-wrap:wrap;gap:18px 32px;align-i
 h1{font:800 clamp(34px,6vw,52px)/1.02 Syne,sans-serif;letter-spacing:-.02em;margin:0}
 .sub{color:var(--mute);margin:6px 0 0;font-size:15px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px;flex:1 1 520px;max-width:640px}
-.stat{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:10px 16px;min-width:92px}
+.stat{background:#1e3a8a;border:1px solid #2c4ea8;color:#fff;border-radius:16px;padding:10px 16px;min-width:92px}
 .stat b{display:block;font:700 28px/1.1 Syne,sans-serif;font-variant-numeric:tabular-nums}
-.stat span{font-size:13px;color:var(--mute)}
-.stat b{white-space:nowrap}.stat.out b{color:var(--coral)}.stat.sale b{color:var(--gold)}.stat.on b{color:var(--mint)}.stat.late b{color:var(--red)}
+.stat span{font-size:13px;color:#fff}
+.stat b{white-space:nowrap;color:#fff}.stat.late{border:2px solid var(--red)}
 .shelfband{background:radial-gradient(120% 140% at 50% -20%,#4a2f5e 0%,var(--bg) 60%);padding-block:22px 0}
 .shelf{display:flex;align-items:flex-end;gap:4px;overflow-x:auto;scroll-snap-type:x proximity;padding:14px 4px 0;min-height:230px;scrollbar-width:thin}
 .spine{flex:0 0 auto;scroll-snap-align:start;border:0;cursor:pointer;border-radius:4px 4px 1px 1px;position:relative;color:#fff;padding:12px 0;display:flex;justify-content:center;font:600 13px/1.15 Inter,sans-serif;transition:transform .25s cubic-bezier(.3,1.4,.5,1);box-shadow:inset -6px 0 0 rgba(0,0,0,.22),inset 3px 0 0 rgba(255,255,255,.14)}
@@ -85,8 +85,8 @@ input:focus,select:focus{outline:2px solid var(--coral);outline-offset:1px}
 .salebox h3 span{color:var(--gold);white-space:nowrap}
 .check{display:flex;gap:10px;align-items:center;margin:4px 0 12px;font-size:15px}.check input{width:22px;min-height:22px;accent-color:var(--coral)}
 .totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-bottom:10px}
-.totals div{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-.totals b{display:block;font:700 26px/1.1 Syne,sans-serif;color:var(--gold);white-space:nowrap}.totals span{font-size:13px;color:var(--mute)}
+.totals div{background:#1e3a8a;border:1px solid #2c4ea8;color:#fff;border-radius:14px;padding:12px 14px}
+.totals b{display:block;font:700 26px/1.1 Syne,sans-serif;color:#fff;white-space:nowrap}.totals span{font-size:13px;color:#fff}
 .pill.late{background:color-mix(in srgb,var(--red) 20%,transparent);color:var(--red)}
 .note{color:var(--mute);font-size:14px;padding:18px 4px}
 .hist{align-items:center;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:15px}
@@ -151,9 +151,11 @@ header .stats{grid-column:1/-1;max-width:none}
 .adminhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
 .adminhead h1{font-size:clamp(30px,5vw,44px)}
 .sumrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin-bottom:18px}
-.sumrow div{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-.sumrow b{display:block;font:700 26px/1.1 Syne,sans-serif;white-space:nowrap}.sumrow span{font-size:13px;color:var(--mute)}
-.sumrow .warn b{color:var(--red)}
+.sumrow>div,.navcards>button{background:#1e3a8a;border:1px solid #2c4ea8;color:#fff;text-align:left;font:inherit;cursor:pointer;border-radius:14px;padding:12px 14px}
+.sumrow b{display:block;font:700 26px/1.1 Syne,sans-serif;white-space:nowrap;color:#fff}.sumrow span{font-size:13px;color:#fff}
+.sumrow>div{cursor:default}
+.navcards>button{border-radius:14px;padding:12px 14px;min-height:72px}.navcards>button:hover{background:#2446a3}.navcards>button[aria-pressed=true]{outline:3px solid #fff;outline-offset:-3px}
+.sumrow .warn{border:2px solid var(--red)}
 .lang{display:inline-block;font-size:12px;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-right:6px;vertical-align:1px}
 .langbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-bottom:12px;max-width:520px}
 .langchip[data-lang=all]{grid-column:1/-1}
@@ -210,7 +212,7 @@ header .stats{grid-column:1/-1;max-width:none}
 <div class="shelfband">
   <div class="wrap">
     <header>
-      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.16 · Dec 12, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
+      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.17 · Dec 12, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
     </header>
   </div>
   <div class="wrap"><div class="shelf" id="shelf" aria-label="Shelf"></div></div>
@@ -225,7 +227,7 @@ header .stats{grid-column:1/-1;max-width:none}
     <input id="q" placeholder="Type ISBN, or search" aria-label="ISBN or search" enterkeyhint="go">
     <button class="btn" type="submit">Go</button>
   </form>
-  <div class="tabs" role="tablist">
+  <div class="tabs" role="tablist" hidden>
     <button class="tab" role="tab" data-tab="all" aria-selected="true">All books<i id="nAll">0</i></button>
     <button class="tab" role="tab" data-tab="out" aria-selected="false">Checked out<i id="nOut">0</i></button>
     <button class="tab" role="tab" data-tab="sales" aria-selected="false">Sales</button>
@@ -240,6 +242,8 @@ header .stats{grid-column:1/-1;max-width:none}
   <div class="adminhead"><div><button class="btn light sm" id="adminback" style="margin-bottom:10px">← Back to books</button><h1>Inventory</h1></div><div class="who"><span id="adminwho"></span></div></div>
   <div class="alertbox" id="invalert" hidden></div>
   <div class="sumrow" id="invsum"></div>
+  <div class="sumrow navcards" id="admincards"></div>
+  <div class="panel" id="adminview" hidden><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="avtitle"></h2><button type="button" class="btn light sm" id="avclose">Close</button></div><div id="avbody" style="padding-bottom:8px"></div></div>
   <div class="panel">
     <h2>Books</h2><p class="meta">Change prices and stock here. Tap a title to edit details or remove it.</p>
     <div class="toolbar"><input id="invq" placeholder="Search books" aria-label="Search inventory"><select id="invf" aria-label="Show"><option value="all">All books</option><option value="sale">For sale</option><option value="low">Low stock</option><option value="lend">Lending only</option><option value="L:English">English books</option><option value="L:Spanish">Spanish books</option><option value="L:Chinese">Chinese books</option><option value="L:Russian">Russian books</option></select><button class="btn sm primary" id="invadd" type="button">Add book</button><button class="btn sm" id="invcsv" type="button">Download list</button></div>
@@ -304,7 +308,7 @@ function norm(code){
 }
 const newLabel=()=>'BR'+Math.random().toString(36).slice(2,7).toUpperCase();
 
-let langF='all';try{langF=localStorage.getItem('br-lang')||'all'}catch{}
+let adminTab='';let langF='all';try{langF=localStorage.getItem('br-lang')||'all'}catch{}
 let books=[],hist=[],sales=[],users=[],scans=[],owner='',tab='all',db=null,local=false,canWrite=true,role='admin',me={email:'',name:''};
 const ROLES={admin:'Administrator',inventory:'Inventory manager',volunteer:'Volunteer'};
 const canInv=()=>role==='admin'||role==='inventory';
@@ -408,6 +412,24 @@ async function resolveRole(u){
 })();
 
 /* ---------- render ---------- */
+function viewHTML(t){
+  if(t==='log'){
+    return hist.length?hist.map(e=>`<div class="hist"><span class="pill ${e.action==='out'?'out':'on'}">${e.action==='out'?'Out':e.action==='in'?'Back':e.action==='del'?'Deleted':'Added'}</span><span><b>${esc(e.title)}</b>${e.name?' · '+esc(e.name):''}</span><time>${esc(ago(e.at))}</time></div>`).join(''):'<p class="note">Check-outs, returns and new books will appear here.</p>';
+  }
+  if(t==='sales'){
+    const wk=Date.now()-7*864e5,sum=a=>money(a.reduce((n,x)=>n+x.total,0));
+    const td=sales.filter(x=>dayOf(x.at)===today());
+    const byM={};td.forEach(x=>byM[x.method]=(byM[x.method]||0)+x.total);
+    return `<div class="totals"><div><b>${sum(td)}</b><span>today, ${td.reduce((n,x)=>n+x.qty,0)} books</span></div><div><b>${sum(sales.filter(x=>x.at>wk))}</b><span>last 7 days</span></div>${Object.entries(byM).map(([m,t])=>`<div><b>${money(t)}</b><span>${esc(m)} today</span></div>`).join('')}</div>`+
+    (sales.length?sales.map(x=>`<div class="hist"><span class="pill sale">${money(x.total)}</span><span><b>${esc(x.title)}</b>${x.qty>1?' × '+x.qty:''} · ${esc(x.method)}</span><time>${esc(ago(x.at))}</time></div>`).join(''):'<p class="note">Scan a book that has a price and tap Record sale. Sales will add up here.</p>');
+  }
+  if(t==='out'){
+    const list=[...books].filter(b=>loansOf(b).length).sort((a,b)=>a.loan.due.localeCompare(b.loan.due));
+    return list.length?'<div class="list">'+list.map(row).join('')+'</div>':'<p class="note">Every book is on the shelf.</p>';
+  }
+  return '';
+}
+
 function render(){
   renderAdmin();
   const sorted=[...books].sort((a,b)=>(a.title||'').localeCompare(b.title||''));
@@ -423,21 +445,9 @@ function render(){
     sh.innerHTML=sorted.filter(lends).map(b=>{const h=hash(b.id+b.title);const hgt=170+h%50,w=Math.max(34,Math.min(58,24+(b.title||'').length*0.9));
       return `<button class="spine${lentOut(b)?' gone':''}${isLate(b)?' late':''}" data-id="${esc(b.id)}" style="height:${hgt}px;width:${w|0}px;background:${CLOTH[h%CLOTH.length]}" title="${esc(b.title)}"><span class="t">${esc(b.title)}</span></button>`}).join('');
   }
-  const lb=$('#langbar');lb.hidden=tab==='log'||tab==='sales';
+  tab='all';const lb=$('#langbar');
   lb.innerHTML=['all',...LANGS].map(l=>`<button type="button" class="langchip" data-lang="${l}" aria-pressed="${langF===l}">${l==='all'?'All languages':l}<i>${l==='all'?books.length:books.filter(b=>langOf(b)===l).length}</i></button>`).join('');
   const q=$('#q').value.trim().toLowerCase(),v=$('#view');
-  if(tab==='log'){
-    v.innerHTML=hist.length?hist.map(e=>`<div class="hist"><span class="pill ${e.action==='out'?'out':'on'}">${e.action==='out'?'Out':e.action==='in'?'Back':e.action==='del'?'Deleted':'Added'}</span><span><b>${esc(e.title)}</b>${e.name?' · '+esc(e.name):''}</span><time>${esc(ago(e.at))}</time></div>`).join(''):'<p class="note">Check-outs, returns and new books will appear here.</p>';
-    return;
-  }
-  if(tab==='sales'){
-    const wk=Date.now()-7*864e5,sum=a=>money(a.reduce((n,x)=>n+x.total,0));
-    const td=sales.filter(x=>dayOf(x.at)===today());
-    const byM={};td.forEach(x=>byM[x.method]=(byM[x.method]||0)+x.total);
-    v.innerHTML=`<div class="totals"><div><b>${sum(td)}</b><span>today, ${td.reduce((n,x)=>n+x.qty,0)} books</span></div><div><b>${sum(sales.filter(x=>x.at>wk))}</b><span>last 7 days</span></div>${Object.entries(byM).map(([m,t])=>`<div><b>${money(t)}</b><span>${esc(m)} today</span></div>`).join('')}</div>`+
-    (sales.length?sales.map(x=>`<div class="hist"><span class="pill sale">${money(x.total)}</span><span><b>${esc(x.title)}</b>${x.qty>1?' × '+x.qty:''} · ${esc(x.method)}</span><time>${esc(ago(x.at))}</time></div>`).join(''):'<p class="note">Scan a book that has a price and tap Record sale. Sales will add up here.</p>');
-    return;
-  }
   if(tab==='add'){tab='all';setTab();if(canInv())openAdd('');render();return}
   let list=tab==='out'?sorted.filter(b=>loansOf(b).length).sort((a,b)=>a.loan.due.localeCompare(b.loan.due)):sorted;
   if(langF!=='all')list=list.filter(b=>langOf(b)===langF);
@@ -599,6 +609,9 @@ addEventListener('popstate',e=>{
   $('#exitno').onclick=()=>{guard_();goBooks()};
   $('#exityes').onclick=()=>{close();history.back();setTimeout(()=>{try{window.close()}catch{}toast('Close Book Room from your phone’s app switcher.')},400)};
 });
+$('#admincards').addEventListener('click',e=>{const c=e.target.closest('[data-av]');if(!c)return;const k=c.dataset.av;if(k==='add'){$('#invadd').click();return}adminTab=adminTab===k?'':k;renderAdmin();if(adminTab)$('#adminview').scrollIntoView({behavior:'smooth',block:'start'})});
+$('#avclose').onclick=()=>{adminTab='';renderAdmin()};
+$('#avbody').addEventListener('click',e=>{const el=e.target.closest('[data-id]');if(!el)return;e.stopPropagation();const b=books.find(x=>x.id===el.dataset.id);if(b)openBook(b)});
 $('#invq').oninput=renderAdmin;$('#invf').onchange=renderAdmin;
 $('#invadd').onclick=()=>{
   verify={onCode:c=>addFromCode(c),onCancel:()=>{}};
@@ -620,6 +633,10 @@ function renderAdmin(){
   if($('#admin').hidden)return;
   const forSale=books.filter(sells),copies=forSale.reduce((n,b)=>n+(b.stock|0),0),value=forSale.reduce((n,b)=>n+(b.stock|0)*b.price,0),low=forSale.filter(b=>(b.stock|0)<=LOW);
   $('#invsum').innerHTML=`<div><b>${books.length}</b><span>titles</span></div><div><b>${books.filter(lends).length}</b><span>lending copies</span></div><div><b>${copies}</b><span>copies for sale</span></div><div><b>${money(Math.round(value*100)/100)}</b><span>stock value at sale price</span></div><div class="${low.length?'warn':''}"><b>${low.length}</b><span>low or sold out</span></div>`;
+  {const outN=books.reduce((n,b)=>n+loansOf(b).length,0),soldT=sales.filter(x=>dayOf(x.at)===today()).reduce((n,x)=>n+x.total,0);
+   $('#admincards').innerHTML=[['out',outN,'Checked out'],['sales',money(soldT),'Sales · today'],['log',hist.length,'Activity'],['add','+','Add book']].map(([k,n,l])=>`<button type="button" data-av="${k}" aria-pressed="${adminTab===k}"><b>${n}</b><span>${l}</span></button>`).join('');
+   const T={out:'Checked out',sales:'Sales',log:'Activity'};$('#adminview').hidden=!adminTab;
+   if(adminTab){$('#avtitle').textContent=T[adminTab];$('#avbody').innerHTML=viewHTML(adminTab)}}
   const gone=books.filter(lentOut).sort((a,b)=>(a.title||'').localeCompare(b.title||''));
   $('#invalert').hidden=!gone.length;
   $('#invalert').innerHTML=gone.length?`<h3>⚠ ${gone.length} ${gone.length===1?'book has':'books have'} no copies left to lend</h3><ul>${gone.map(b=>`<li><b>${esc(b.title)}</b>: all ${lendCount(b)} lending ${lendCount(b)===1?'copy is':'copies are'} checked out${b.loan?', next due back '+esc(nice(b.loan.due)):''}</li>`).join('')}</ul>`:'';
