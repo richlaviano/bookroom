@@ -35,7 +35,12 @@ h1{font:800 clamp(34px,6vw,52px)/1.02 Syne,sans-serif;letter-spacing:-.02em;marg
 .stat b{display:block;font:700 28px/1.1 Syne,sans-serif;font-variant-numeric:tabular-nums}
 .stat span{font-size:13px;color:#fff}
 .stat b{white-space:nowrap;color:#fff}.stat.late{border:2px solid var(--red)}
-.stat.sale{text-align:center}
+.stat{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;font:inherit;cursor:pointer}
+.stat span{font-size:16px!important;font-weight:700}
+.stat:active{filter:brightness(1.2)}
+.sumrow>.acard{text-align:center}
+#invsum>div.tap{cursor:pointer}
+.plist{list-style:none;margin:0 0 14px;padding:0;max-height:60vh;overflow:auto}.plist li{padding:10px 2px;border-bottom:1px solid var(--line);font-size:16px}.plist li small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
 .shelfband{background:radial-gradient(120% 140% at 50% -20%,#4a2f5e 0%,var(--bg) 60%);padding-block:22px 0}
 .shelf{display:flex;align-items:flex-end;gap:4px;overflow-x:auto;scroll-snap-type:x proximity;padding:14px 4px 0;min-height:230px;scrollbar-width:thin}
 .spine{flex:0 0 auto;scroll-snap-align:start;border:0;cursor:pointer;border-radius:4px 4px 1px 1px;position:relative;color:#fff;padding:12px 0;display:flex;justify-content:center;font:600 13px/1.15 Inter,sans-serif;transition:transform .25s cubic-bezier(.3,1.4,.5,1);box-shadow:inset -6px 0 0 rgba(0,0,0,.22),inset 3px 0 0 rgba(255,255,255,.14)}
@@ -236,7 +241,7 @@ header .stats{grid-column:1/-1;max-width:none}
 <div class="shelfband">
   <div class="wrap">
     <header>
-      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.22 · Dec 12, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
+      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.23 · Dec 12, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
     </header>
   </div>
   <div class="wrap"><div class="shelf" id="shelf" aria-label="Shelf"></div></div>
@@ -253,7 +258,7 @@ header .stats{grid-column:1/-1;max-width:none}
       <button class="btn" type="submit">Go</button>
     </form>
   </div>
-  <h2 class="listhead">Listing of Books Available</h2>
+  <h2 class="listhead">List of Books Available</h2>
   <div class="tabs" role="tablist" hidden>
     <button class="tab" role="tab" data-tab="all" aria-selected="true">All books<i id="nAll">0</i></button>
     <button class="tab" role="tab" data-tab="out" aria-selected="false">Checked out<i id="nOut">0</i></button>
@@ -474,7 +479,7 @@ function render(){
   const sorted=[...books].sort((a,b)=>(a.title||'').localeCompare(b.title||''));
   const availN=books.reduce((n,b)=>n+availOf(b),0),outN=books.reduce((n,b)=>n+loansOf(b).length,0),late=books.filter(isLate);
   const stock=books.filter(sells).reduce((n,b)=>n+(b.stock|0),0),soldToday=sales.filter(x=>dayOf(x.at)===today()).reduce((n,x)=>n+x.total,0);
-  $('#stats').innerHTML=`<div class="stat on"><b>${availN}</b><span>To Lend</span></div><div class="stat out"><b>${outN}</b><span>Checked Out</span></div>`+(late.length?`<div class="stat late"><b>${late.length}</b><span>Overdue</span></div>`:'')+`<div class="stat sale"><b>${stock}</b><span>For Sale</span></div>`;
+  $('#stats').innerHTML=`<button type="button" class="stat on" data-sl="lend"><span>To Lend</span><b>${availN}</b></button><button type="button" class="stat out" data-sl="out"><span>Checked Out</span><b>${outN}</b></button>`+(late.length?`<button type="button" class="stat late" data-sl="late"><span>Overdue</span><b>${late.length}</b></button>`:'')+`<button type="button" class="stat sale" data-sl="sale"><span>For Sale</span><b>${stock}</b></button>`;
   $('#nAll').textContent=books.length;$('#nOut').textContent=outN;
   const sh=$('#shelf');
   if(!books.length){
@@ -619,6 +624,17 @@ function openEdit(b){
 async function guard(p){try{await p}catch(e){toast(e&&e.code==='permission-denied'?'Your account isn’t allowed to make that change.':'Could not save. Try again.')}}
 function flash(id){const el=document.querySelector(`.spine[data-id="${CSS.escape(id)}"]`);if(el){el.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit')}}
 
+function showList(k){
+  const t=s=>esc(s.title||'Untitled');let h='',items=[],empty='';
+  if(k==='lend'){h='Available to Lend';items=books.filter(b=>availOf(b)>0).sort((a,b)=>a.title.localeCompare(b.title)).map(b=>`<li><b>${t(b)}</b></li>`);empty='No books are available to lend right now.'}
+  if(k==='out'||k==='late'){h=k==='out'?'Checked Out':'Overdue';const rows=[];books.forEach(b=>loansOf(b).forEach(l=>{if(k==='out'||l.due<today())rows.push([b,l])}));rows.sort((a,b)=>a[1].due.localeCompare(b[1].due));
+    items=rows.map(([b,l])=>`<li><b>${t(b)}</b><small>${esc(l.name||'Someone')} · Due ${esc(nice(l.due))}${l.due<today()?' <span class="low">(overdue)</span>':''}</small></li>`);empty=k==='out'?'Every book is on the shelf.':'Nothing is overdue.'}
+  if(k==='sale'){h='For Sale';items=books.filter(b=>sells(b)&&(b.stock|0)>0).sort((a,b)=>a.title.localeCompare(b.title)).map(b=>`<li><b>${t(b)}</b><small>${money(b.price)} · ${b.stock|0} in stock</small></li>`);empty='No books are for sale right now.'}
+  if(k==='low'){h='Low Stock / Sold Out';items=books.filter(b=>sells(b)&&(b.stock|0)<=LOW).sort((a,b)=>a.title.localeCompare(b.title)).map(b=>`<li><b>${t(b)}</b><small>ISBN ${b.isbn?esc(b.isbn):'none'} · ${(b.stock|0)?(b.stock|0)+' left':'Sold out'}</small></li>`);empty='Nothing is low or sold out.'}
+  sheet(`<h2>${h}</h2>${items.length?`<ul class="plist">${items.join('')}</ul>`:`<p class="note">${empty}</p>`}<div class="actions"><button type="button" class="btn light" id="lclose">Close</button></div>`);
+  $('#lclose').onclick=close;
+}
+document.addEventListener('click',e=>{const c=e.target.closest('[data-sl]');if(c)showList(c.dataset.sl)});
 /* ---------- admin: inventory and users ---------- */
 function route(){
   const PAGES=[['','Books',()=>true],['#admin','Inventory',canInv],['#users','Admin',isAdmin],['#accounting','Accounting',isAdmin]];
@@ -691,7 +707,7 @@ async function addFromCode(raw){
 function renderAdmin(){
   if($('#admin').hidden&&$('#adm').hidden)return;
   const forSale=books.filter(sells),copies=forSale.reduce((n,b)=>n+(b.stock|0),0),value=forSale.reduce((n,b)=>n+(b.stock|0)*b.price,0),low=forSale.filter(b=>(b.stock|0)<=LOW);
-  $('#invsum').innerHTML=`<div><span>Titles</span><b>${books.length}</b></div><div><span>Lending Copies</span><b>${books.reduce((n,b)=>n+lendCount(b),0)}</b></div><div><span>Copies for Sale</span><b>${copies}</b></div><div class="${low.length?'warn':''}"><span>Low Stock / Sold Out</span><b>${low.length}</b></div>`;
+  $('#invsum').innerHTML=`<div><span>Titles</span><b>${books.length}</b></div><div><span>Lending Copies</span><b>${books.reduce((n,b)=>n+lendCount(b),0)}</b></div><div><span>Copies for Sale</span><b>${copies}</b></div><div class="tap ${low.length?'warn':''}" data-sl="low" role="button" tabindex="0"><span>Low Stock / Sold Out</span><b>${low.length}</b></div>`;
   {const outN=books.reduce((n,b)=>n+loansOf(b).length,0),soldT=sales.filter(x=>dayOf(x.at)===today()).reduce((n,x)=>n+x.total,0);
    $('#admincards').innerHTML=[['out',outN,'Checked Out'],['sales',money(soldT),'Sales Today'],['log',hist.length,'Activity'],['add','+','Add Book']].map(([k,n,l])=>`<button type="button" data-av="${k}" aria-pressed="${adminTab===k}"><span>${l}</span><b>${n}</b></button>`).join('');
    const T={out:'Checked Out',sales:'Sales',log:'Activity'};$('#adminview').hidden=!adminTab;
