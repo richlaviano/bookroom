@@ -168,6 +168,8 @@ header .stats{grid-column:1/-1;max-width:none}
 .langchip i{font-style:normal;margin-left:6px;opacity:.7}
 .langchip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .borrowers{margin-top:6px;font-size:14px;color:var(--coral2)}.borrowers b{color:var(--ink)}
+.updbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;align-items:center;gap:12px;background:#1e3a8a;color:#fff;border:1px solid #2c4ea8;border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 12px 30px rgba(0,0,0,.5);width:max-content;max-width:calc(100% - 32px);font-weight:600}
+.updbar .btn{background:#fff;color:#000;border-color:#fff}
 .alertbox{background:color-mix(in srgb,var(--red) 16%,var(--bg2));border:2px solid var(--red);border-radius:16px;padding:14px 16px;margin-bottom:16px}
 .alertbox h3{margin:0 0 6px;font:700 18px/1.2 Syne,sans-serif;color:var(--red)}.alertbox ul{margin:0;padding-left:20px}.alertbox li{margin:4px 0}
 .toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;margin-bottom:12px}
@@ -217,7 +219,7 @@ header .stats{grid-column:1/-1;max-width:none}
 <div class="shelfband">
   <div class="wrap">
     <header>
-      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.18 · Dec 12, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
+      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.19 · Dec 12, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
     </header>
   </div>
   <div class="wrap"><div class="shelf" id="shelf" aria-label="Shelf"></div></div>
@@ -852,5 +854,25 @@ async function seed(){
 render();
 }
 </script>
-<script>if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload()});addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}))}</script>
+<div class="updbar" id="updbar" hidden><span>A new version of Book Room is ready.</span><button type="button" class="btn sm" id="updgo">Update now</button></div>
+<script>
+// Keeps the whole app up to date: checks for a new version when the app is opened or comes back
+// to the screen, and every 10 minutes. A new version reloads the app by itself, unless someone is
+// in the middle of something (a box or the camera is open); then a banner offers "Update now".
+if('serviceWorker' in navigator){
+  const had=!!navigator.serviceWorker.controller;let reg=null,pending=false;
+  const busy=()=>!!document.querySelector('#layer .sheet')||!document.querySelector('#scanner').hidden;
+  const apply=()=>location.reload();
+  const offer=()=>{pending=true;if(!busy())apply();else document.getElementById('updbar').hidden=false};
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)offer()});
+  document.getElementById('updgo').onclick=apply;
+  // once the person finishes what they were doing, apply a waiting update
+  new MutationObserver(()=>{if(pending&&!busy())apply()}).observe(document.getElementById('layer'),{childList:true});
+  const check=()=>{if(reg)reg.update().catch(()=>{})};
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{reg=r;check()}).catch(()=>{}));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+  addEventListener('focus',check);addEventListener('online',check);
+  setInterval(check,10*60*1000);
+}
+</script>
 </body></html>
