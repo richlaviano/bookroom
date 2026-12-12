@@ -154,6 +154,11 @@ header .stats{grid-column:1/-1;max-width:none}
 .sumrow div{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .sumrow b{display:block;font:700 26px/1.1 Syne,sans-serif;white-space:nowrap}.sumrow span{font-size:13px;color:var(--mute)}
 .sumrow .warn b{color:var(--red)}
+.lang{display:inline-block;font-size:12px;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-right:6px;vertical-align:1px}
+.langbar{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
+.langchip{flex:0 0 auto;font:600 14px Inter,sans-serif;color:var(--mute);background:var(--bg2);border:1px solid var(--line);border-radius:99px;padding:8px 14px;min-height:40px;cursor:pointer}
+.langchip i{font-style:normal;margin-left:6px;opacity:.7}
+.langchip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .borrowers{margin-top:6px;font-size:14px;color:var(--coral2)}.borrowers b{color:var(--ink)}
 .alertbox{background:color-mix(in srgb,var(--red) 16%,var(--bg2));border:2px solid var(--red);border-radius:16px;padding:14px 16px;margin-bottom:16px}
 .alertbox h3{margin:0 0 6px;font:700 18px/1.2 Syne,sans-serif;color:var(--red)}.alertbox ul{margin:0;padding-left:20px}.alertbox li{margin:4px 0}
@@ -204,7 +209,7 @@ header .stats{grid-column:1/-1;max-width:none}
 <div class="shelfband">
   <div class="wrap">
     <header>
-      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.14 · Dec 12, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
+      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.15 · Dec 12, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
     </header>
   </div>
   <div class="wrap"><div class="shelf" id="shelf" aria-label="Shelf"></div></div>
@@ -226,6 +231,7 @@ header .stats{grid-column:1/-1;max-width:none}
     <button class="tab" role="tab" data-tab="log" aria-selected="false">Activity</button>
     <button class="tab" role="tab" data-tab="add" aria-selected="false">+ Add book</button>
   </div>
+  <div class="langbar" id="langbar"></div>
   <div id="view" class="list"></div>
 </main>
 
@@ -235,8 +241,8 @@ header .stats{grid-column:1/-1;max-width:none}
   <div class="sumrow" id="invsum"></div>
   <div class="panel">
     <h2>Books</h2><p class="meta">Change prices and stock here. Tap a title to edit details or remove it.</p>
-    <div class="toolbar"><input id="invq" placeholder="Search books" aria-label="Search inventory"><select id="invf" aria-label="Show"><option value="all">All books</option><option value="sale">For sale</option><option value="low">Low stock</option><option value="lend">Lending only</option></select><button class="btn sm primary" id="invadd" type="button">Add book</button><button class="btn sm" id="invcsv" type="button">Download list</button></div>
-    <div class="scroll"><table class="inv stack"><thead><tr><th>Book</th><th>ISBN</th><th>Pages</th><th>To lend</th><th>Price</th><th>For sale</th><th></th></tr></thead><tbody id="invrows"></tbody></table></div>
+    <div class="toolbar"><input id="invq" placeholder="Search books" aria-label="Search inventory"><select id="invf" aria-label="Show"><option value="all">All books</option><option value="sale">For sale</option><option value="low">Low stock</option><option value="lend">Lending only</option><option value="L:English">English books</option><option value="L:Spanish">Spanish books</option><option value="L:Chinese">Chinese books</option><option value="L:Russian">Russian books</option></select><button class="btn sm primary" id="invadd" type="button">Add book</button><button class="btn sm" id="invcsv" type="button">Download list</button></div>
+    <div class="scroll"><table class="inv stack"><thead><tr><th>Book</th><th>ISBN</th><th>Pages</th><th>Language</th><th>To lend</th><th>Price</th><th>For sale</th><th></th></tr></thead><tbody id="invrows"></tbody></table></div>
   </div>
   <div class="panel" id="scanpanel" hidden>
     <h2>Barcodes not found</h2><p class="meta">Barcodes scanned under Add book that weren’t valid ISBNs or weren’t in the ISBN database.</p>
@@ -286,6 +292,8 @@ const lends=b=>b.lend!==false;
 const sells=b=>typeof b.price==='number'&&b.price>=0;
 const money=n=>{n=Number(n)||0;return '$'+(n%1?n.toFixed(2):n)};
 const dayOf=t=>ymd(new Date(t));
+const LANGS=['English','Spanish','Chinese','Russian'];
+const langOf=b=>LANGS.includes(b.lang)?b.lang:'English';
 
 // ISBN-10 to ISBN-13, and a single comparable form for any scanned code
 function norm(code){
@@ -295,6 +303,7 @@ function norm(code){
 }
 const newLabel=()=>'BR'+Math.random().toString(36).slice(2,7).toUpperCase();
 
+let langF='all';try{langF=localStorage.getItem('br-lang')||'all'}catch{}
 let books=[],hist=[],sales=[],users=[],scans=[],owner='',tab='all',db=null,local=false,canWrite=true,role='admin',me={email:'',name:''};
 const ROLES={admin:'Administrator',inventory:'Inventory manager',volunteer:'Volunteer'};
 const canInv=()=>role==='admin'||role==='inventory';
@@ -413,6 +422,8 @@ function render(){
     sh.innerHTML=sorted.filter(lends).map(b=>{const h=hash(b.id+b.title);const hgt=170+h%50,w=Math.max(34,Math.min(58,24+(b.title||'').length*0.9));
       return `<button class="spine${lentOut(b)?' gone':''}${isLate(b)?' late':''}" data-id="${esc(b.id)}" style="height:${hgt}px;width:${w|0}px;background:${CLOTH[h%CLOTH.length]}" title="${esc(b.title)}"><span class="t">${esc(b.title)}</span></button>`}).join('');
   }
+  const lb=$('#langbar');lb.hidden=tab==='log'||tab==='sales';
+  lb.innerHTML=['all',...LANGS].map(l=>`<button type="button" class="langchip" data-lang="${l}" aria-pressed="${langF===l}">${l==='all'?'All languages':l}<i>${l==='all'?books.length:books.filter(b=>langOf(b)===l).length}</i></button>`).join('');
   const q=$('#q').value.trim().toLowerCase(),v=$('#view');
   if(tab==='log'){
     v.innerHTML=hist.length?hist.map(e=>`<div class="hist"><span class="pill ${e.action==='out'?'out':'on'}">${e.action==='out'?'Out':e.action==='in'?'Back':e.action==='del'?'Deleted':'Added'}</span><span><b>${esc(e.title)}</b>${e.name?' · '+esc(e.name):''}</span><time>${esc(ago(e.at))}</time></div>`).join(''):'<p class="note">Check-outs, returns and new books will appear here.</p>';
@@ -428,13 +439,14 @@ function render(){
   }
   if(tab==='add'){tab='all';setTab();if(canInv())openAdd('');render();return}
   let list=tab==='out'?sorted.filter(b=>loansOf(b).length).sort((a,b)=>a.loan.due.localeCompare(b.loan.due)):sorted;
-  if(q)list=list.filter(b=>[b.title,b.author,b.category,b.isbn,b.label,loansOf(b).map(l=>l.name).join(' ')].join(' ').toLowerCase().includes(q));
+  if(langF!=='all')list=list.filter(b=>langOf(b)===langF);
+  if(q)list=list.filter(b=>[b.title,b.author,b.category,langOf(b),b.isbn,b.label,loansOf(b).map(l=>l.name).join(' ')].join(' ').toLowerCase().includes(q));
   v.innerHTML=list.length?list.map(row).join(''):`<p class="note">${books.length?(tab==='out'?'Every book is on the shelf.':'No books match “'+esc(q)+'”.'):'Your catalog will be listed here.'}</p>`;
 }
 function row(b){
   const sp=sells(b)?((b.stock|0)>0?`${money(b.price)} · ${b.stock|0} for sale`:'Sold out'):'';
   const st=!lends(b)?((b.stock|0)>0?`<span class="pill sale">${money(b.price)}</span>`:'<span class="pill none">Sold out</span>'):!loansOf(b).length?'<span class="pill on">On shelf</span>':isLate(b)?`<span class="pill late">Overdue ${esc(nice(b.loan.due))}</span>`:lentOut(b)?`<span class="pill out">All out · due ${esc(nice(b.loan.due))}</span>`:`<span class="pill out">${loansOf(b).length} of ${lendCount(b)} out</span>`;
-  return `<button class="row" data-id="${esc(b.id)}"><span class="chip" style="background:${CLOTH[hash(b.id+b.title)%CLOTH.length]}"></span><span><div class="ti">${esc(b.title)}</div><div class="au">${esc(b.author||'Unknown author')}${b.pages>0?' · '+(b.pages|0)+' pp.':''}${loansOf(b).length?' · with '+esc(loansOf(b).map(l=>l.name).join(', ')):''}${sp&&lends(b)?' · '+esc(sp):''}${!lends(b)&&(b.stock|0)>0?' · '+(b.stock|0)+' for sale':''}</div></span>${st}</button>`;
+  return `<button class="row" data-id="${esc(b.id)}"><span class="chip" style="background:${CLOTH[hash(b.id+b.title)%CLOTH.length]}"></span><span><div class="ti">${esc(b.title)}</div><div class="au"><span class="lang">${langOf(b)}</span>${esc(b.author||'Unknown author')}${b.pages>0?' · '+(b.pages|0)+' pp.':''}${loansOf(b).length?' · with '+esc(loansOf(b).map(l=>l.name).join(', ')):''}${sp&&lends(b)?' · '+esc(sp):''}${!lends(b)&&(b.stock|0)>0?' · '+(b.stock|0)+' for sale':''}</div></span>${st}</button>`;
 }
 function setTab(){document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===tab))}
 
@@ -449,7 +461,7 @@ function openBook(b){
   const names=[...new Set(hist.filter(e=>e.name).map(e=>e.name))];
   const canSell=sells(b)&&(b.stock|0)>0;
   const sellBtn=`<button type="button" class="btn sell" id="sellbtn" ${canSell?ro():'disabled'}>${canSell?'Sell · '+money(b.price):sells(b)?'Sold out':'Not for sale'}</button>`;
-  sheet(`${b.cover&&/^https:\/\//.test(b.cover)?`<img class="cover" alt="" src="${esc(b.cover)}">`:''}<h2>${esc(b.title)}</h2><p class="meta">${esc(b.author||'Unknown author')}${b.pages>0?' · '+(b.pages|0)+' pages':''}${b.category?' · '+esc(b.category):''}${b.isbn?' · ISBN '+esc(b.isbn):''}${sells(b)?' · '+(b.stock|0)+' for sale':''}</p>
+  sheet(`${b.cover&&/^https:\/\//.test(b.cover)?`<img class="cover" alt="" src="${esc(b.cover)}">`:''}<h2>${esc(b.title)}</h2><p class="meta">${esc(b.author||'Unknown author')}${b.pages>0?' · '+(b.pages|0)+' pages':''} · ${langOf(b)}${b.category?' · '+esc(b.category):''}${b.isbn?' · ISBN '+esc(b.isbn):''}${sells(b)?' · '+(b.stock|0)+' for sale':''}</p>
   ${!lends(b)?`<div class="actions">${sellBtn}</div>`:`${loansOf(b).length?`<div class="loanbox"><b style="color:var(--ink)">${availOf(b)} of ${lendCount(b)}</b> lending ${lendCount(b)===1?'copy':'copies'} on the shelf.${loansOf(b).map(l=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px"><span>With <b>${esc(l.name)}</b> · ${l.due<today()?'<b>overdue</b>, was due':'due'} ${esc(nice(l.due))}</span><button type="button" class="btn mint sm" data-ret="${esc(l.id)}" ${ro()}>Returned</button></div>`).join('')}</div>`:''}
   ${availOf(b)>0?`<form id="co"><div class="field"><label for="borrower">Borrower (for check out)</label><input id="borrower" list="names" placeholder="Name"><datalist id="names">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
   <div class="field"><label for="due">Due back</label><input id="due" type="date" value="${plusDays(14)}" min="${today()}"></div></form>
@@ -512,14 +524,14 @@ function form(b,isbn){
   <div class="field"><label for="fa">Author</label><input id="fa" value="${esc(b.author||'')}"></div>
   <div class="two"><div class="field"><label for="fi">ISBN</label><input id="fi" inputmode="numeric" value="${esc(b.isbn||isbn||'')}"></div>
   <div class="field"><label for="fg">Pages</label><input id="fg" type="number" min="1" step="1" inputmode="numeric" value="${b.pages>0?b.pages|0:''}"></div></div>
-  <div><div class="field"><label for="fc">Category</label><input id="fc" list="cats" value="${esc(b.category||'')}"><datalist id="cats">${[...new Set(books.map(x=>x.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div></div>
+  <div class="two"><div class="field"><label for="flang">Language</label><select id="flang">${LANGS.map(l=>`<option ${langOf(b)===l?'selected':''}>${l}</option>`).join('')}</select></div><div class="field"><label for="fc">Category</label><input id="fc" list="cats" value="${esc(b.category||'')}"><datalist id="cats">${[...new Set(books.map(x=>x.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div></div>
   <div class="field"><label for="fp">Sale price ($)</label><input id="fp" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Not for sale" value="${sells(b)?b.price:''}"></div>
   <div class="two"><div class="field"><label for="fl">Copies kept for lending</label><input id="fl" type="number" min="0" step="1" inputmode="numeric" value="${b.id?lendCount(b):1}"></div>
   <div class="field"><label for="ftot">Total copies in inventory</label><input id="ftot" type="number" min="0" step="1" inputmode="numeric" value="${b.id?lendCount(b)+(b.stock|0):1}"></div></div>
   <p class="meta" id="fsplit" style="margin:-4px 0 4px"></p>`;
 }
 function lendCount(b){return typeof b.lendCopies==='number'?b.lendCopies:(b.lend===false?0:1)}
-const readForm=()=>{const p=$('#fp').value.trim();const lc=Math.max(0,parseInt($('#fl').value)||0),tot=Math.max(0,parseInt($('#ftot').value)||0);return{title:$('#ft').value.trim(),author:$('#fa').value.trim(),isbn:norm($('#fi').value),category:$('#fc').value.trim(),pages:Math.max(0,parseInt($('#fg').value)||0)||null,lendCopies:lc,lend:lc>0,total:tot,price:p===''?null:Math.max(0,Math.round(parseFloat(p)*100)/100),stock:Math.max(0,tot-lc)}};
+const readForm=()=>{const p=$('#fp').value.trim();const lc=Math.max(0,parseInt($('#fl').value)||0),tot=Math.max(0,parseInt($('#ftot').value)||0);return{title:$('#ft').value.trim(),author:$('#fa').value.trim(),isbn:norm($('#fi').value),category:$('#fc').value.trim(),lang:$('#flang').value,pages:Math.max(0,parseInt($('#fg').value)||0)||null,lendCopies:lc,lend:lc>0,total:tot,price:p===''?null:Math.max(0,Math.round(parseFloat(p)*100)/100),stock:Math.max(0,tot-lc)}};
 function formProblem(d){
   if(!d.title)return 'Type the title.';
   if(d.total<1)return 'Total copies must be at least 1.';
@@ -612,14 +624,14 @@ function renderAdmin(){
   $('#invalert').innerHTML=gone.length?`<h3>⚠ ${gone.length} ${gone.length===1?'book has':'books have'} no copies left to lend</h3><ul>${gone.map(b=>`<li><b>${esc(b.title)}</b>: all ${lendCount(b)} lending ${lendCount(b)===1?'copy is':'copies are'} checked out${b.loan?', next due back '+esc(nice(b.loan.due)):''}</li>`).join('')}</ul>`:'';
   const q=$('#invq').value.trim().toLowerCase(),f=$('#invf').value;
   let list=[...books].sort((a,b)=>(a.title||'').localeCompare(b.title||''));
-  if(f==='sale')list=list.filter(sells);if(f==='low')list=low.slice().sort((a,b)=>(a.stock|0)-(b.stock|0));if(f==='lend')list=list.filter(b=>lends(b)&&!sells(b));
-  if(q)list=list.filter(b=>[b.title,b.author,b.isbn,b.label,b.category].join(' ').toLowerCase().includes(q));
+  if(f==='sale')list=list.filter(sells);if(f==='low')list=low.slice().sort((a,b)=>(a.stock|0)-(b.stock|0));if(f==='lend')list=list.filter(b=>lends(b)&&!sells(b));if(f.startsWith('L:'))list=list.filter(b=>langOf(b)===f.slice(2));
+  if(q)list=list.filter(b=>[b.title,b.author,b.isbn,b.label,b.category,langOf(b)].join(' ').toLowerCase().includes(q));
   $('#invrows').innerHTML=list.length?list.map(b=>`<tr data-inv="${esc(b.id)}">
     <td class="wide"><button class="link" data-open style="color:var(--ink);text-align:left;padding:0"><div class="ti">${esc(b.title)}</div></button><div class="au">${esc(b.author||'Unknown author')}</div>${loansOf(b).length?`<div class="borrowers">Checked out to:${loansOf(b).map(l=>`<div>• <b>${esc(l.name)}</b>, ${l.due<today()?'<span class="low">overdue since':'due'} ${esc(nice(l.due))}${l.due<today()?'</span>':''}</div>`).join('')}</div>`:''}</td>
-    <td data-l="ISBN" class="num">${esc(b.isbn||'—')}</td><td data-l="Pages" class="num">${b.pages>0?b.pages|0:'—'}</td>
+    <td data-l="ISBN" class="num">${esc(b.isbn||'—')}</td><td data-l="Pages" class="num">${b.pages>0?b.pages|0:'—'}</td><td data-l="Language"><select data-lang-set aria-label="Language">${LANGS.map(l=>`<option ${langOf(b)===l?'selected':''}>${l}</option>`).join('')}</select></td>
     <td data-l="To lend" class="num ${lentOut(b)?'low':''}">${availOf(b)} of ${lendCount(b)}</td>
     <td data-l="Price"><input type="number" min="0" step="0.01" inputmode="decimal" data-price value="${sells(b)?b.price:''}" placeholder="Not sold" aria-label="Price"></td>
-    <td data-l="For sale"><span class="step"><button type="button" data-d="-1" aria-label="One fewer">−</button><b class="${sells(b)&&(b.stock|0)<=LOW?'low':''}">${b.stock|0}</b><button type="button" data-d="1" aria-label="One more">+</button></span></td><td data-l=" "><button type="button" class="btn sm danger" data-del>Delete</button></td></tr>`).join(''):`<tr><td class="wide" colspan="7"><p class="note">${books.length?'No books match.':'No books yet. Tap Add book, or scan one from the main screen.'}</p></td></tr>`;
+    <td data-l="For sale"><span class="step"><button type="button" data-d="-1" aria-label="One fewer">−</button><b class="${sells(b)&&(b.stock|0)<=LOW?'low':''}">${b.stock|0}</b><button type="button" data-d="1" aria-label="One more">+</button></span></td><td data-l=" "><button type="button" class="btn sm danger" data-del>Delete</button></td></tr>`).join(''):`<tr><td class="wide" colspan="8"><p class="note">${books.length?'No books match.':'No books yet. Tap Add book, or scan one from the main screen.'}</p></td></tr>`;
   $('#scanpanel').hidden=!scans.length;
   $('#scanrows').innerHTML=scans.map(x=>`<tr data-scan-id="${esc(x.id)}"><td data-l="Barcode" class="num wide"><b>${esc(x.code)}</b></td><td data-l="Problem">${esc(x.reason)}</td><td data-l="Scanned">${esc(ago(x.at))}</td><td data-l="Status">${x.resolved?'Added as '+esc(x.title||'a book'):'<span class="low">Not added yet</span>'}</td><td data-l=" ">${x.resolved?`<button type="button" class="btn sm ghost" data-scan-rm>Clear</button>`:`<button type="button" class="btn sm primary" data-scan-add>Add details</button>`}</td></tr>`).join('');
   $('#userpanel').hidden=!isAdmin();
@@ -644,6 +656,7 @@ $('#invrows').addEventListener('click',async e=>{
   await guard(store.save(b.id,nb));
 });
 $('#invrows').addEventListener('change',async e=>{
+  if(e.target.matches('[data-lang-set]')){const tr=e.target.closest('[data-inv]');const b=books.find(x=>x.id===tr.dataset.inv);if(!b)return;const {id,...rest}=b;await guard(store.save(b.id,{...rest,lang:e.target.value}));toast(b.title+': '+e.target.value);return}
   const tr=e.target.closest('[data-inv]');if(!tr||!e.target.matches('[data-price]'))return;const b=books.find(x=>x.id===tr.dataset.inv);if(!b)return;
   const v=e.target.value.trim();const price=v===''?null:Math.max(0,Math.round(parseFloat(v)*100)/100);
   if(price!==null&&isNaN(price)){toast('Type a price like 8 or 7.50');return}
@@ -652,7 +665,7 @@ $('#invrows').addEventListener('change',async e=>{
 });
 $('#invcsv').onclick=()=>{
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const rows=[['Title','Author','ISBN','Pages','Category','Lending copies','Checked out to','Due','Price','Copies for sale','Label']].concat([...books].sort((a,b)=>(a.title||'').localeCompare(b.title||'')).map(b=>[b.title,b.author,b.isbn,b.pages||'',b.category,lendCount(b)+' ('+availOf(b)+' in)',loansOf(b).map(l=>l.name).join('; '),loansOf(b).map(l=>l.due).join('; '),sells(b)?b.price:'',b.stock|0,b.label]));
+  const rows=[['Title','Author','ISBN','Pages','Language','Category','Lending copies','Checked out to','Due','Price','Copies for sale','Label']].concat([...books].sort((a,b)=>(a.title||'').localeCompare(b.title||'')).map(b=>[b.title,b.author,b.isbn,b.pages||'',langOf(b),b.category,lendCount(b)+' ('+availOf(b)+' in)',loansOf(b).map(l=>l.name).join('; '),loansOf(b).map(l=>l.due).join('; '),sells(b)?b.price:'',b.stock|0,b.label]));
   const blob=new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='book-room-inventory-'+today()+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };
 $('#adduser').onsubmit=async e=>{
@@ -775,6 +788,7 @@ $('#codeform').onsubmit=e=>{e.preventDefault();const v=$('#q').value.trim();if(!
   const c=norm(v);if(/^BR[0-9A-Z]{5}$/.test(c)){$('#q').value='';handleCode(c);return}
   render()};
 $('#q').oninput=render;
+$('#langbar').addEventListener('click',e=>{const c=e.target.closest('[data-lang]');if(!c)return;langF=c.dataset.lang;try{localStorage.setItem('br-lang',langF)}catch{}render()});
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{tab=t.dataset.tab;setTab();render()});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-id]');if(el){const b=books.find(x=>x.id===el.dataset.id);if(b)openBook(b)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
