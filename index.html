@@ -119,7 +119,7 @@ input:focus,select:focus{outline:2px solid var(--coral);outline-offset:1px}
 .busy{display:flex;align-items:center;gap:12px;color:var(--mute)}
 .spin{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--coral);border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-@media(max-width:600px){.scanbar .btn{padding-inline:14px}.scanbar input{padding-inline:12px}.stats{grid-template-columns:repeat(3,minmax(0,1fr));flex-basis:100%}.stat{padding:8px 12px}.stat b{font-size:22px}header{padding-top:20px}}
+@media(max-width:600px){.scanbar .btn{padding-inline:14px}.scanbar input{padding-inline:12px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));flex-basis:100%}.stats>:last-child:nth-child(odd){grid-column:1/-1}.stat{padding:8px 12px}.stat b{font-size:22px}header{padding-top:20px}}
 
 .scanner{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column}
 .scanner video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -147,12 +147,22 @@ input:focus,select:focus{outline:2px solid var(--coral);outline-offset:1px}
 header{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:start}
 header .stats{grid-column:1/-1;max-width:none}
 .statsband .stats{max-width:none;margin-top:18px}
+@media(min-width:601px){.statsband .stats{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}
 .adminbtn{justify-self:end;margin-top:6px;min-height:44px;padding:10px 18px;font-size:15px;font-weight:700;background:#e5383b;color:#000;border-color:#e5383b}
 .adminbtn:hover{background:#f25558;border-color:#f25558}
 .admin{padding-block:20px 40px}
 .adminhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
 .adminhead h1{font-size:clamp(30px,5vw,44px)}
-.sumrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin-bottom:18px}
+.sumrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.sumrow>*{min-height:84px}
+@media(max-width:700px){.sumrow{grid-template-columns:repeat(2,minmax(0,1fr))}.sumrow>:last-child:nth-child(odd){grid-column:1/-1}}
+@media(min-width:701px){.sumrow>:only-child{grid-column:1/-1}}
+.pagenav{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:8px;margin-bottom:16px}
+.pagenav button{min-height:46px;border-radius:12px;border:1px solid #fff;background:#fff;color:#000;font:700 14px Inter,sans-serif;cursor:pointer;padding:6px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:420px){.pagenav{gap:6px}.pagenav button{font-size:12.5px}}
+.pagenav button[aria-current=page]{background:#1e3a8a;border-color:#1e3a8a;color:#fff}
+.ctr{text-align:center;font-size:26px!important}.ctrp{text-align:center}
+.acard{text-align:center}.acard .at{display:block;font:700 19px/1.2 Syne,sans-serif;color:#fff;margin-bottom:4px}.acard b{font-size:30px!important}
 .sumrow>div,.navcards>button{background:#1e3a8a;border:1px solid #2c4ea8;color:#fff;text-align:left;font:inherit;cursor:pointer;border-radius:14px;padding:12px 14px}
 .sumrow b{display:block;font:700 26px/1.1 Syne,sans-serif;white-space:nowrap;color:#fff}.sumrow span{font-size:13px;color:#fff}
 .sumrow>div{cursor:default}
@@ -219,7 +229,7 @@ header .stats{grid-column:1/-1;max-width:none}
 <div class="shelfband">
   <div class="wrap">
     <header>
-      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.19 · Dec 12, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
+      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.20 · Dec 12, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
     </header>
   </div>
   <div class="wrap"><div class="shelf" id="shelf" aria-label="Shelf"></div></div>
@@ -248,7 +258,8 @@ header .stats{grid-column:1/-1;max-width:none}
 </main>
 
 <section class="admin wrap" id="admin" hidden>
-  <div class="adminhead"><div><button class="btn light sm" id="adminback" style="margin-bottom:10px">← Back to books</button><h1>Inventory</h1></div><div style="display:grid;justify-items:end;gap:8px"><button type="button" class="btn sm" id="goacct" style="background:#1e3a8a;border-color:#1e3a8a;color:#fff">Go to Accounting</button><div class="who"><span id="adminwho"></span></div></div></div>
+  <nav class="pagenav" data-nav></nav>
+  <div class="adminhead"><h1>Inventory</h1><div class="who"><span class="adminwho"></span></div></div>
   <div class="alertbox" id="invalert" hidden></div>
   <div class="sumrow" id="invsum"></div>
   <div class="sumrow navcards" id="admincards"></div>
@@ -262,18 +273,23 @@ header .stats{grid-column:1/-1;max-width:none}
     <h2>Barcodes not found</h2><p class="meta">Barcodes scanned under Add book that weren’t valid ISBNs or weren’t in the ISBN database.</p>
     <div class="scroll"><table class="inv stack"><thead><tr><th>Barcode</th><th>Problem</th><th>Scanned</th><th>Status</th><th></th></tr></thead><tbody id="scanrows"></tbody></table></div>
   </div>
+</section>
+<section class="admin wrap" id="adm" hidden>
+  <nav class="pagenav" data-nav></nav>
+  <div class="adminhead"><h1>Admin</h1><div class="who"><span class="adminwho"></span></div></div>
   <div class="panel" id="userpanel" hidden>
-    <h2>Users</h2><p class="meta">Add each volunteer's email and choose what they can do. Then ask them to open the app and tap <b>First time? Create your password</b>, or sign in with Google using that email.</p>
-    <form class="adduser" id="adduser" autocomplete="off"><input id="ue" type="email" placeholder="Email" required aria-label="Email"><input id="un" placeholder="Name" aria-label="Name"><select id="ur" aria-label="Role"><option value="volunteer">Volunteer</option><option value="inventory">Inventory manager</option><option value="admin">Administrator</option></select><button class="btn sm primary">Add user</button></form>
-    <p class="meta" style="font-size:14px">Volunteers lend, return and sell. Inventory managers also add books and change prices and stock. Administrators also manage users.</p>
+    <h2>Users</h2><p class="meta">Add each person's email and choose what they can do. Then ask them to open the app and tap <b>First time? Create your password</b>, or sign in with Google using that email.</p>
+    <form class="adduser" id="adduser" autocomplete="off"><input id="ue" type="email" placeholder="Email" required aria-label="Email"><input id="un" placeholder="Name" aria-label="Name"><select id="ur" aria-label="Role"><option value="volunteer">Book Room Serving Saint</option><option value="inventory">Inventory Manager</option><option value="admin">Administrator</option></select><button class="btn sm primary">Add user</button></form>
+    <p class="meta" style="font-size:14px"><b>Book Room Serving Saints</b> use the Books page only: search, lend, return and sell. <b>Inventory Managers</b> use the Books and Inventory pages. <b>Administrators</b> use the whole app, including Admin and Accounting.</p>
     <div class="scroll"><table class="inv stack"><thead><tr><th>Name</th><th>Email</th><th>Can do</th><th></th></tr></thead><tbody id="userrows"></tbody></table></div>
   </div>
 </section>
 <section class="admin wrap" id="acct" hidden>
-  <div class="adminhead"><div><button class="btn light sm" id="acctback" style="margin-bottom:10px">← Back to Inventory</button><h1>Accounting</h1></div></div>
-  <div class="panel"><h2>Sales</h2><p class="meta" id="acctnote"></p><div class="sumrow" id="acctsales"></div></div>
-  <div class="panel"><h2>Stock</h2><p class="meta">What the copies for sale are worth at their current prices.</p><div class="sumrow" id="acctstock"></div></div>
-  <div class="panel"><h2>Recent Sales</h2><div id="acctlist" style="padding-bottom:8px"></div></div>
+  <nav class="pagenav" data-nav></nav>
+  <div class="adminhead"><h1>Accounting</h1><div class="who"><span class="adminwho"></span></div></div>
+  <div class="panel"><h2 class="ctr">Sales</h2><p class="meta" id="acctnote"></p><div class="sumrow" id="acctsales"></div></div>
+  <div class="panel"><h2 class="ctr">Stock</h2><p class="meta ctrp">What the copies for sale are worth at their current prices.</p><div class="sumrow" id="acctstock"></div></div>
+  <div class="panel"><h2 class="ctr">Recent Sales</h2><div id="acctlist" style="padding-bottom:8px"></div></div>
 </section>
 <div id="layer"></div>
 </div>
@@ -325,7 +341,7 @@ const newLabel=()=>'BR'+Math.random().toString(36).slice(2,7).toUpperCase();
 
 let adminTab='';let langF='all';try{langF=localStorage.getItem('br-lang')||'all'}catch{}
 let books=[],hist=[],sales=[],users=[],scans=[],owner='',tab='all',db=null,local=false,canWrite=true,role='admin',me={email:'',name:''};
-const ROLES={admin:'Administrator',inventory:'Inventory manager',volunteer:'Volunteer'};
+const ROLES={admin:'Administrator',inventory:'Inventory Manager',volunteer:'Book Room Serving Saint'};
 const canInv=()=>role==='admin'||role==='inventory';
 const isAdmin=()=>role==='admin';
 const LOW=1;
@@ -350,10 +366,10 @@ const userStore={
 };
 function applyRole(){
   $('#adminbtn').hidden=!canInv();
-  $('#adminbtn').textContent=isAdmin()?'Admin':'Inventory';
+  $('#adminbtn').textContent='Inventory';
   document.querySelector('.tab[data-tab=add]').hidden=!canInv();
   $('#whorole').textContent=local?'Demo':ROLES[role]||'';
-  $('#adminwho').textContent=me.email?(me.name||me.email)+' · '+(ROLES[role]||''):'Demo mode';
+  document.querySelectorAll('.adminwho').forEach(el=>el.textContent=me.email?(me.name||me.email)+' · '+(ROLES[role]||''):'Demo mode');
   route();
 }
 
@@ -597,10 +613,14 @@ function flash(id){const el=document.querySelector(`.spine[data-id="${CSS.escape
 
 /* ---------- admin: inventory and users ---------- */
 function route(){
-  const h=canInv()?location.hash:'';const adm=h==='#admin',acc=h==='#accounting',other=adm||acc;
-  $('#admin').hidden=!adm;$('#acct').hidden=!acc;
+  const PAGES=[['','Books',()=>true],['#admin','Inventory',canInv],['#users','Admin',isAdmin],['#accounting','Accounting',isAdmin]];
+  let h=location.hash;const pg=PAGES.find(x=>x[0]===h&&h);if(h&&(!pg||!pg[2]()))h='';
+  const adm=h==='#admin',acc=h==='#accounting',usr=h==='#users',other=adm||acc||usr;
+  $('#admin').hidden=!adm;$('#acct').hidden=!acc;$('#adm').hidden=!usr;
+  const vis=PAGES.filter(x=>x[2]());
+  document.querySelectorAll('[data-nav]').forEach(n=>{n.style.setProperty('--n',vis.length);n.innerHTML=vis.map(([k,l])=>`<button type="button" data-go="${k}" aria-current="${k===h?'page':'false'}">${l}</button>`).join('')});
   document.querySelector('.shelfband').hidden=other;document.querySelector('.statsband').hidden=other;document.querySelector('main.wrap').hidden=other;
-  if(adm)renderAdmin();if(acc)renderAcct();
+  if(adm||usr)renderAdmin();if(acc)renderAcct();
   if(other)scrollTo(0,0);
 }
 function go(hash){history.replaceState(history.state,'',location.pathname+location.search+hash);route()}
@@ -612,17 +632,15 @@ function renderAcct(){
   const far=Date.now()+864e5;
   const fmt=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'});
   const C=[['Weekly',tot(wk,far),'Since Sun, '+fmt(wk)],['Monthly',tot(mo,far),'Since '+fmt(mo)],['YTD',tot(yr,far),'Since Jan 1, '+y],['Previous Year',tot(py,yr),String(y-1)]];
-  $('#acctsales').innerHTML=C.map(([l,[m,n],sub])=>`<div><b>${m}</b><span>${l}</span><small>${n} ${n===1?'Book':'Books'} · ${esc(sub)}</small></div>`).join('');
+  $('#acctsales').innerHTML=C.map(([l,[m,n],sub])=>`<div class="acard"><span class="at">${l}</span><b>${m}</b><small>${n} ${n===1?'Book':'Books'} · ${esc(sub)}</small></div>`).join('');
   $('#acctnote').textContent=sales.length>=300?'Totals use the most recent 300 sales.':'';
   const fs=books.filter(sells),value=fs.reduce((n,b)=>n+(b.stock|0)*b.price,0),copies=fs.reduce((n,b)=>n+(b.stock|0),0);
-  $('#acctstock').innerHTML=`<div><b>${money(Math.round(value*100)/100)}</b><span>Stock Value at Sale Price</span><small>${copies} ${copies===1?'Copy':'Copies'} for Sale</small></div>`;
+  $('#acctstock').innerHTML=`<div class="acard"><span class="at">Stock Value at Sale Price</span><b>${money(Math.round(value*100)/100)}</b><small>${copies} ${copies===1?'Copy':'Copies'} for Sale</small></div>`;
   $('#acctlist').innerHTML=sales.length?sales.slice(0,30).map(x=>`<div class="hist"><span class="pill sale">${money(x.total)}</span><span><b>${esc(x.title)}</b>${x.qty>1?' × '+x.qty:''} · ${esc(x.method)}</span><time>${esc(ago(x.at))}</time></div>`).join(''):'<p class="note">No sales yet.</p>';
 }
 addEventListener('hashchange',route);
 $('#adminbtn').onclick=()=>go('#admin');
-$('#goacct').onclick=()=>go('#accounting');
-$('#acctback').onclick=()=>go('#admin');
-$('#adminback').onclick=()=>{history.replaceState(history.state,'',location.pathname+location.search);route()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const k=b.dataset.go;if(k)go(k);else{history.replaceState(history.state,'',location.pathname+location.search);route();render()}});
 /* ---------- phone back key: ask before leaving the app ---------- */
 let guarded=false;
 function guard_(){if(guarded)return;try{history.replaceState({br:'base'},'',location.href);history.pushState({br:'guard'},'',location.href);guarded=true}catch{}}
@@ -663,7 +681,7 @@ async function addFromCode(raw){
 }
 
 function renderAdmin(){
-  if($('#admin').hidden)return;
+  if($('#admin').hidden&&$('#adm').hidden)return;
   const forSale=books.filter(sells),copies=forSale.reduce((n,b)=>n+(b.stock|0),0),value=forSale.reduce((n,b)=>n+(b.stock|0)*b.price,0),low=forSale.filter(b=>(b.stock|0)<=LOW);
   $('#invsum').innerHTML=`<div><b>${books.length}</b><span>Titles</span></div><div><b>${books.reduce((n,b)=>n+lendCount(b),0)}</b><span>Lending Copies</span></div><div><b>${copies}</b><span>Copies for Sale</span></div><div class="${low.length?'warn':''}"><b>${low.length}</b><span>Low Stock / Sold Out</span></div>`;
   {const outN=books.reduce((n,b)=>n+loansOf(b).length,0),soldT=sales.filter(x=>dayOf(x.at)===today()).reduce((n,x)=>n+x.total,0);
