@@ -155,8 +155,9 @@ header .stats{grid-column:1/-1;max-width:none}
 .sumrow b{display:block;font:700 26px/1.1 Syne,sans-serif;white-space:nowrap}.sumrow span{font-size:13px;color:var(--mute)}
 .sumrow .warn b{color:var(--red)}
 .lang{display:inline-block;font-size:12px;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-right:6px;vertical-align:1px}
-.langbar{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
-.langchip{flex:0 0 auto;font:600 14px Inter,sans-serif;color:var(--mute);background:var(--bg2);border:1px solid var(--line);border-radius:99px;padding:8px 14px;min-height:40px;cursor:pointer}
+.langbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-bottom:12px;max-width:520px}
+.langchip[data-lang=all]{grid-column:1/-1}
+.langchip{display:flex;justify-content:space-between;align-items:center;min-height:46px!important;border-radius:12px!important;font-size:15px!important;font:600 14px Inter,sans-serif;color:var(--mute);background:var(--bg2);border:1px solid var(--line);border-radius:99px;padding:8px 14px;min-height:40px;cursor:pointer}
 .langchip i{font-style:normal;margin-left:6px;opacity:.7}
 .langchip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .borrowers{margin-top:6px;font-size:14px;color:var(--coral2)}.borrowers b{color:var(--ink)}
@@ -209,7 +210,7 @@ header .stats{grid-column:1/-1;max-width:none}
 <div class="shelfband">
   <div class="wrap">
     <header>
-      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.15 · Dec 12, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
+      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.16 · Dec 12, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
     </header>
   </div>
   <div class="wrap"><div class="shelf" id="shelf" aria-label="Shelf"></div></div>
