@@ -201,7 +201,7 @@ header .stats{grid-column:1/-1;max-width:none}
 <div class="shelfband">
   <div class="wrap">
     <header>
-      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.12 · Dec 10, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
+      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.13 · Dec 12, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
     </header>
   </div>
   <div class="wrap"><div class="shelf" id="shelf" aria-label="Shelf"></div></div>
@@ -232,7 +232,11 @@ header .stats{grid-column:1/-1;max-width:none}
   <div class="panel">
     <h2>Books</h2><p class="meta">Change prices and stock here. Tap a title to edit details or remove it.</p>
     <div class="toolbar"><input id="invq" placeholder="Search books" aria-label="Search inventory"><select id="invf" aria-label="Show"><option value="all">All books</option><option value="sale">For sale</option><option value="low">Low stock</option><option value="lend">Lending only</option></select><button class="btn sm primary" id="invadd" type="button">Add book</button><button class="btn sm" id="invcsv" type="button">Download list</button></div>
-    <div class="scroll"><table class="inv stack"><thead><tr><th>Book</th><th>ISBN</th><th>Pages</th><th>Lend copy</th><th>Price</th><th>For sale</th><th></th></tr></thead><tbody id="invrows"></tbody></table></div>
+    <div class="scroll"><table class="inv stack"><thead><tr><th>Book</th><th>ISBN</th><th>Pages</th><th>To lend</th><th>Price</th><th>For sale</th><th></th></tr></thead><tbody id="invrows"></tbody></table></div>
+  </div>
+  <div class="panel" id="scanpanel" hidden>
+    <h2>Barcodes not found</h2><p class="meta">Barcodes scanned under Add book that weren’t valid ISBNs or weren’t in the ISBN database.</p>
+    <div class="scroll"><table class="inv stack"><thead><tr><th>Barcode</th><th>Problem</th><th>Scanned</th><th>Status</th><th></th></tr></thead><tbody id="scanrows"></tbody></table></div>
   </div>
   <div class="panel" id="userpanel" hidden>
     <h2>Users</h2><p class="meta">Add each volunteer's email and choose what they can do. Then ask them to open the app and tap <b>First time? Create your password</b>, or sign in with Google using that email.</p>
@@ -283,7 +287,7 @@ function norm(code){
 }
 const newLabel=()=>'BR'+Math.random().toString(36).slice(2,7).toUpperCase();
 
-let books=[],hist=[],sales=[],users=[],owner='',tab='all',db=null,local=false,canWrite=true,role='admin',me={email:'',name:''};
+let books=[],hist=[],sales=[],users=[],scans=[],owner='',tab='all',db=null,local=false,canWrite=true,role='admin',me={email:'',name:''};
 const ROLES={admin:'Administrator',inventory:'Inventory manager',volunteer:'Volunteer'};
 const canInv=()=>role==='admin'||role==='inventory';
 const isAdmin=()=>role==='admin';
@@ -297,7 +301,12 @@ const store={
   async sale(e){if(db)return db.collection('sales').add(e);const h=[e,...LS.get('br-sales')].slice(0,300);LS.set('br-sales',h);sales=h;render()},
   async log(e){if(db)return db.collection('history').add(e);const h=[e,...LS.get('br-hist')].slice(0,40);LS.set('br-hist',h);hist=h;render()}
 };
-function startLocal(){local=true;books=LS.get('br-books');hist=LS.get('br-hist');sales=LS.get('br-sales');users=LS.get('br-users');applyRole();render()}
+function startLocal(){local=true;books=LS.get('br-books');hist=LS.get('br-hist');sales=LS.get('br-sales');users=LS.get('br-users');scans=LS.get('br-scans');applyRole();render()}
+const scanStore={
+  async add(code,reason){const e={code,reason,at:Date.now(),by:me.email||'demo',resolved:false};if(db){try{const ref=await db.collection('scanlog').add(e);return ref.id}catch{return null}}const id='s'+Date.now();const all=[{...e,id},...LS.get('br-scans')].slice(0,200);LS.set('br-scans',all);scans=all;renderAdmin();return id},
+  async resolve(id,info){if(db){try{await db.collection('scanlog').doc(id).update({resolved:true,...info})}catch{}return}const all=LS.get('br-scans').map(x=>x.id===id?{...x,resolved:true,...info}:x);LS.set('br-scans',all);scans=all;renderAdmin()},
+  async remove(id){if(db){try{await db.collection('scanlog').doc(id).delete()}catch{}return}const all=LS.get('br-scans').filter(x=>x.id!==id);LS.set('br-scans',all);scans=all;renderAdmin()}
+};
 const userStore={
   async save(email,data){if(db)return db.collection('users').doc(email).set(data);const all=LS.get('br-users').filter(u=>u.id!==email);all.push({...data,id:email});LS.set('br-users',all);users=all;renderAdmin()},
   async remove(email){if(db)return db.collection('users').doc(email).delete();const all=LS.get('br-users').filter(u=>u.id!==email);LS.set('br-users',all);users=all;renderAdmin()}
@@ -317,6 +326,7 @@ function subscribe(){
   db.collection('books').onSnapshot(s=>{loaded=true;clearTimeout(timer);books=s.docs.map(d=>({...d.data(),id:d.id}));render()},e=>{clearTimeout(timer);deny(e)});
   db.collection('sales').orderBy('at','desc').limit(300).onSnapshot(s=>{sales=s.docs.map(d=>d.data());render()},()=>{});
   db.collection('history').orderBy('at','desc').limit(40).onSnapshot(s=>{hist=s.docs.map(d=>d.data());render()},()=>{});
+  if(canInv())db.collection('scanlog').orderBy('at','desc').limit(200).onSnapshot(s=>{scans=s.docs.map(d=>({...d.data(),id:d.id}));renderAdmin()},()=>{});
   if(isAdmin())db.collection('users').onSnapshot(s=>{users=s.docs.map(d=>({...d.data(),id:d.id}));renderAdmin()},()=>{});
 }
 function deny(e){
@@ -496,18 +506,32 @@ function form(b,isbn){
   <div class="two"><div class="field"><label for="fi">ISBN</label><input id="fi" inputmode="numeric" value="${esc(b.isbn||isbn||'')}"></div>
   <div class="field"><label for="fg">Pages</label><input id="fg" type="number" min="1" step="1" inputmode="numeric" value="${b.pages>0?b.pages|0:''}"></div></div>
   <div><div class="field"><label for="fc">Category</label><input id="fc" list="cats" value="${esc(b.category||'')}"><datalist id="cats">${[...new Set(books.map(x=>x.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div></div>
-  <label class="check"><input type="checkbox" id="fl" ${b.lend===false?'':'checked'}> A copy is kept to lend</label>
-  <div class="two"><div class="field"><label for="fp">Sale price ($)</label><input id="fp" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Not for sale" value="${sells(b)?b.price:''}"></div>
-  <div class="field"><label for="fs">Copies for sale</label><input id="fs" type="number" min="0" step="1" inputmode="numeric" value="${b.stock|0}"></div></div>`;
+  <div class="field"><label for="fp">Sale price ($)</label><input id="fp" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Not for sale" value="${sells(b)?b.price:''}"></div>
+  <div class="two"><div class="field"><label for="fl">Copies kept for lending</label><input id="fl" type="number" min="0" step="1" inputmode="numeric" value="${b.id?lendCount(b):1}"></div>
+  <div class="field"><label for="ftot">Total copies in inventory</label><input id="ftot" type="number" min="0" step="1" inputmode="numeric" value="${b.id?lendCount(b)+(b.stock|0):1}"></div></div>
+  <p class="meta" id="fsplit" style="margin:-4px 0 4px"></p>`;
 }
-const readForm=()=>{const p=$('#fp').value.trim();return{title:$('#ft').value.trim(),author:$('#fa').value.trim(),isbn:norm($('#fi').value),category:$('#fc').value.trim(),pages:Math.max(0,parseInt($('#fg').value)||0)||null,lend:$('#fl').checked,price:p===''?null:Math.max(0,Math.round(parseFloat(p)*100)/100),stock:Math.max(0,parseInt($('#fs').value)||0)}};
-function openAdd(isbn,note){
-  sheet(`<h2>Add a book</h2><p class="meta">${note?esc(note):'It gets its own QR label, so books without a barcode can be scanned too.'}</p><form id="af">${form({},isbn)}<div class="actions"><button class="btn primary" ${ro()}>Add book</button><button type="button" class="btn ghost" id="cl">Cancel</button></div></form>`);
-  $('#cl').onclick=close;
+const lendCount=b=>typeof b.lendCopies==='number'?b.lendCopies:(b.lend===false?0:1);
+const readForm=()=>{const p=$('#fp').value.trim();const lc=Math.max(0,parseInt($('#fl').value)||0),tot=Math.max(0,parseInt($('#ftot').value)||0);return{title:$('#ft').value.trim(),author:$('#fa').value.trim(),isbn:norm($('#fi').value),category:$('#fc').value.trim(),pages:Math.max(0,parseInt($('#fg').value)||0)||null,lendCopies:lc,lend:lc>0,total:tot,price:p===''?null:Math.max(0,Math.round(parseFloat(p)*100)/100),stock:Math.max(0,tot-lc)}};
+function formProblem(d){
+  if(!d.title)return 'Type the title.';
+  if(d.total<1)return 'Total copies must be at least 1.';
+  if(d.lendCopies>d.total)return 'Copies kept for lending can’t be more than the total.';
+  if(d.stock>0&&d.price===null)return 'Add a sale price for the '+d.stock+' '+(d.stock===1?'copy':'copies')+' for sale, or keep them all for lending.';
+  return '';
+}
+function wireSplit(){const f=()=>{const lc=Math.max(0,parseInt($('#fl').value)||0),tot=Math.max(0,parseInt($('#ftot').value)||0),sale=tot-lc;$('#fsplit').textContent=sale<0?'Lending copies are more than the total.':`${lc} to lend · ${sale} for sale`;$('#fsplit').style.color=sale<0?'var(--red)':''};['#fl','#ftot'].forEach(k=>$(k).oninput=f);f()}
+function openAdd(isbn,note,scanId,verifyCode){
+  sheet(`<h2>Add a book</h2>${verifyCode?`<div class="mismatch" style="border-color:color-mix(in srgb,var(--gold) 50%,transparent);background:color-mix(in srgb,var(--gold) 12%,var(--card))">The barcode read <b>${esc(verifyCode)}</b>. Check it against the number printed on the book and fix the ISBN below if it’s different.</div>`:''}<p class="meta">${note?esc(note):'It gets its own QR label, so books without a barcode can be scanned too.'}</p><form id="af">${form({},isbn)}<div class="actions"><button class="btn primary" ${ro()}>Add book</button><button type="button" class="btn ghost" id="cl">Cancel</button></div></form>`);
+  $('#cl').onclick=close;wireSplit();
   let cover='';
-  if(isbn){const m=$('.sheet .meta');const keep=m.textContent;m.textContent='Looking up ISBN '+isbn+'…';lookup(isbn).then(x=>{if(!$('#af'))return;if(x){if(!$('#ft').value)$('#ft').value=x.title;if(!$('#fa').value)$('#fa').value=x.author;if(!$('#fg').value&&x.pages)$('#fg').value=x.pages;cover=x.cover;m.textContent='Found it. Check the details, add a price if you sell it, and save.';if(cover&&/^https:/.test(cover)){const i=new Image();i.className='cover';i.alt='';i.src=cover;$('.sheet h2').before(i)}}else m.textContent=keep+' No details found online, so type the title and author.'})}
+  if(isbn&&!verifyCode){const m=$('.sheet .meta');const keep=m.textContent;m.textContent='Looking up ISBN '+isbn+'…';lookup(isbn).then(x=>{if(!$('#af'))return;if(x){if(!$('#ft').value)$('#ft').value=x.title;if(!$('#fa').value)$('#fa').value=x.author;if(!$('#fg').value&&x.pages)$('#fg').value=x.pages;cover=x.cover;m.textContent='Found it. Check the details, add a price if you sell it, and save.';if(cover&&/^https:/.test(cover)){const i=new Image();i.className='cover';i.alt='';i.src=cover;$('.sheet h2').before(i)}}else m.textContent=keep+' No details found online, so type the title and author.'})}
   $('#fi').onchange=()=>{const v=norm($('#fi').value);if(!isbnOk(v)||$('#ft').value)return;const m=$('.sheet .meta');m.textContent='Looking up ISBN '+v+'…';lookup(v).then(x=>{if(!$('#af'))return;if(!x){m.textContent='No details found online, so type the title and author.';return}$('#ft').value=$('#ft').value||x.title;$('#fa').value=$('#fa').value||x.author;if(!$('#fg').value&&x.pages)$('#fg').value=x.pages;cover=x.cover||cover;m.textContent='Found it. Check the details and save.'})};
-  $('#af').onsubmit=async e=>{e.preventDefault();const d=readForm();if(cover)d.cover=cover;if(!d.title)return;if(!d.lend&&d.price===null){toast('Keep a copy to lend, or give it a sale price');return}const id=newLabel();await guard(store.save(id,{...d,label:id,loan:null,added:Date.now()}));store.log({action:'add',title:d.title,bookId:id,at:Date.now()});close();toast('Added: '+d.title);setTimeout(()=>flash(id),300)};
+  $('#af').onsubmit=async e=>{e.preventDefault();const d=readForm();if(cover)d.cover=cover;const bad=formProblem(d);if(bad){toast(bad);return}
+    const dup=d.isbn&&books.find(x=>x.isbn===d.isbn);if(dup){toast('That ISBN is already in the catalog: '+dup.title);openBook(dup);return}
+    const id=newLabel();await guard(store.save(id,{...d,label:id,loan:null,added:Date.now()}));store.log({action:'add',title:d.title,bookId:id,at:Date.now()});
+    if(scanId)scanStore.resolve(scanId,{bookId:id,title:d.title,isbn:d.isbn});
+    close();toast('Added: '+d.title+' · '+d.total+(d.total===1?' copy':' copies'));setTimeout(()=>flash(id),300)};
 }
 function confirmDelete(b,back){
   if(!canInv()){toast('Only inventory managers can delete books.');return}
@@ -519,8 +543,8 @@ function confirmDelete(b,back){
 }
 function openEdit(b){
   sheet(`<h2>Edit book</h2><p class="meta">Label ${esc(b.label)}</p><form id="ef">${form(b)}<div class="actions"><button class="btn primary">Save</button><button type="button" class="btn ghost" id="cl">Cancel</button></div></form><div class="actions"><button class="btn danger" id="del">Delete book</button></div>`);
-  $('#cl').onclick=()=>openBook(b);
-  $('#ef').onsubmit=async e=>{e.preventDefault();const d=readForm();if(!d.title)return;const {id,...rest}=b;await guard(store.save(b.id,{...rest,...d}));close();toast('Saved')};
+  $('#cl').onclick=()=>openBook(b);wireSplit();
+  $('#ef').onsubmit=async e=>{e.preventDefault();const d=readForm();const bad=formProblem(d);if(bad){toast(bad);return}const {id,...rest}=b;await guard(store.save(b.id,{...rest,...d}));close();toast('Saved')};
   $('#del').onclick=()=>confirmDelete(b,()=>openEdit(b));
 }
 async function guard(p){try{await p}catch(e){toast(e&&e.code==='permission-denied'?'Your account isn’t allowed to make that change.':'Could not save. Try again.')}}
@@ -556,7 +580,21 @@ addEventListener('popstate',e=>{
   $('#exityes').onclick=()=>{close();history.back();setTimeout(()=>{try{window.close()}catch{}toast('Close Book Room from your phone’s app switcher.')},400)};
 });
 $('#invq').oninput=renderAdmin;$('#invf').onchange=renderAdmin;
-$('#invadd').onclick=()=>openAdd('');
+$('#invadd').onclick=()=>{
+  verify={onCode:c=>addFromCode(c),onCancel:()=>{}};
+  startScan();$('#scanhint').textContent='Scan the ISBN barcode on the back of the new book, or type it below';
+};
+async function addFromCode(raw){
+  const c=norm(raw);if(!c)return;
+  const have=books.find(x=>x.label===c||(x.isbn&&x.isbn===c));
+  if(have){toast('Already in the catalog: '+have.title);openBook(have);return}
+  if(!isbnOk(c)){const id=await scanStore.add(c,'not a valid ISBN');openAdd('', 'This barcode isn’t a valid ISBN. It has been saved in the Barcodes list. Type the details below.',id,c);$('#fi').value=c;return}
+  sheet('<div class="busy"><div class="spin"></div>Looking up ISBN '+esc(c)+'…</div>');
+  const x=await lookup(c);
+  if(!x){const id=await scanStore.add(c,'not found in the ISBN database');openAdd(c,'This book wasn’t found in the ISBN database. The barcode has been saved in the Barcodes list. Type the details below.',id,c);return}
+  openAdd('', 'Found it. Check the details, set the price and copies, and save.');
+  $('#fi').value=c;$('#ft').value=x.title||'';$('#fa').value=x.author||'';if(x.pages)$('#fg').value=x.pages;
+}
 
 function renderAdmin(){
   if($('#admin').hidden)return;
@@ -569,9 +607,11 @@ function renderAdmin(){
   $('#invrows').innerHTML=list.length?list.map(b=>`<tr data-inv="${esc(b.id)}">
     <td class="wide"><button class="link" data-open style="color:var(--ink);text-align:left;padding:0"><div class="ti">${esc(b.title)}</div></button><div class="au">${esc(b.author||'Unknown author')}${b.loan?' · out with '+esc(b.loan.name):''}</div></td>
     <td data-l="ISBN" class="num">${esc(b.isbn||'—')}</td><td data-l="Pages" class="num">${b.pages>0?b.pages|0:'—'}</td>
-    <td data-l="Lend copy">${lends(b)?'Yes':'No'}</td>
+    <td data-l="To lend" class="num">${lendCount(b)}</td>
     <td data-l="Price"><input type="number" min="0" step="0.01" inputmode="decimal" data-price value="${sells(b)?b.price:''}" placeholder="Not sold" aria-label="Price"></td>
     <td data-l="For sale"><span class="step"><button type="button" data-d="-1" aria-label="One fewer">−</button><b class="${sells(b)&&(b.stock|0)<=LOW?'low':''}">${b.stock|0}</b><button type="button" data-d="1" aria-label="One more">+</button></span></td><td data-l=" "><button type="button" class="btn sm danger" data-del>Delete</button></td></tr>`).join(''):`<tr><td class="wide" colspan="7"><p class="note">${books.length?'No books match.':'No books yet. Tap Add book, or scan one from the main screen.'}</p></td></tr>`;
+  $('#scanpanel').hidden=!scans.length;
+  $('#scanrows').innerHTML=scans.map(x=>`<tr data-scan-id="${esc(x.id)}"><td data-l="Barcode" class="num wide"><b>${esc(x.code)}</b></td><td data-l="Problem">${esc(x.reason)}</td><td data-l="Scanned">${esc(ago(x.at))}</td><td data-l="Status">${x.resolved?'Added as '+esc(x.title||'a book'):'<span class="low">Not added yet</span>'}</td><td data-l=" ">${x.resolved?`<button type="button" class="btn sm ghost" data-scan-rm>Clear</button>`:`<button type="button" class="btn sm primary" data-scan-add>Add details</button>`}</td></tr>`).join('');
   $('#userpanel').hidden=!isAdmin();
   if(isAdmin()){
     const rows=[...users].sort((a,b)=>(a.name||a.id).localeCompare(b.name||b.id));
@@ -579,6 +619,11 @@ function renderAdmin(){
       (rows.length?rows.map(u=>`<tr data-user="${esc(u.id)}"><td data-l="Name" class="wide"><b>${esc(u.name||'—')}</b></td><td data-l="Email">${esc(u.id)}</td><td data-l="Can do"><select data-role aria-label="Role">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join('')}</select></td><td data-l=" "><button class="btn sm danger" data-rm type="button">Remove</button></td></tr>`).join(''):`<tr><td class="wide" colspan="4"><p class="note">No users added yet.</p></td></tr>`);
   }
 }
+$('#scanrows').addEventListener('click',e=>{
+  const tr=e.target.closest('[data-scan-id]');if(!tr)return;const x=scans.find(y=>y.id===tr.dataset.scanId);if(!x)return;
+  if(e.target.closest('[data-scan-add]')){openAdd('', 'Type the details for this barcode.',x.id,x.code);$('#fi').value=x.code}
+  if(e.target.closest('[data-scan-rm]'))scanStore.remove(x.id);
+});
 $('#invrows').addEventListener('click',async e=>{
   const tr=e.target.closest('[data-inv]');if(!tr)return;const b=books.find(x=>x.id===tr.dataset.inv);if(!b)return;
   if(e.target.closest('[data-open]')){openEdit(b);return}

@@ -44,6 +44,10 @@ service cloud.firestore {
       allow read, create: if isStaff();
       allow update, delete: if isAdmin();
     }
+    match /scanlog/{id} {
+      // Barcodes that weren't valid ISBNs or weren't found, recorded under Add book.
+      allow read, write: if canInventory();
+    }
     match /history/{id} {
       allow read, create: if isStaff();
       allow update, delete: if isAdmin();
