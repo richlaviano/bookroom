@@ -35,6 +35,7 @@ h1{font:800 clamp(34px,6vw,52px)/1.02 Syne,sans-serif;letter-spacing:-.02em;marg
 .stat b{display:block;font:700 28px/1.1 Syne,sans-serif;font-variant-numeric:tabular-nums}
 .stat span{font-size:13px;color:#fff}
 .stat b{white-space:nowrap;color:#fff}.stat.late{border:2px solid var(--red)}
+.stat.sale{text-align:center}
 .shelfband{background:radial-gradient(120% 140% at 50% -20%,#4a2f5e 0%,var(--bg) 60%);padding-block:22px 0}
 .shelf{display:flex;align-items:flex-end;gap:4px;overflow-x:auto;scroll-snap-type:x proximity;padding:14px 4px 0;min-height:230px;scrollbar-width:thin}
 .spine{flex:0 0 auto;scroll-snap-align:start;border:0;cursor:pointer;border-radius:4px 4px 1px 1px;position:relative;color:#fff;padding:12px 0;display:flex;justify-content:center;font:600 13px/1.15 Inter,sans-serif;transition:transform .25s cubic-bezier(.3,1.4,.5,1);box-shadow:inset -6px 0 0 rgba(0,0,0,.22),inset 3px 0 0 rgba(255,255,255,.14)}
@@ -169,14 +170,19 @@ header .stats{grid-column:1/-1;max-width:none}
 .navcards>button{border-radius:14px;padding:12px 14px;min-height:72px}.navcards>button:hover{background:#2446a3}.navcards>button[aria-pressed=true]{outline:3px solid #fff;outline-offset:-3px}
 .sumrow small{display:block;font-size:12px;color:#dbe4ff;margin-top:4px}
 .sumrow .warn{border:2px solid var(--red)}
+#invsum{margin-bottom:10px}
+#invsum>div,.navcards>button{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px}
+#invsum span,.navcards span{font-size:15px;font-weight:700}
 .lang{display:inline-block;font-size:12px;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-right:6px;vertical-align:1px}
 .langbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-bottom:12px;max-width:520px}
 .langchip[data-lang=all]{grid-column:1/-1;justify-content:center;gap:10px}
-.langchip[data-lang=all] i{margin-left:0;opacity:1;background:var(--card);border-radius:99px;padding:0 9px}
-.langchip[data-lang=all][aria-pressed=true] i{background:color-mix(in srgb,var(--bg) 15%,transparent)}
+.langchip[data-lang=all] i{margin-left:0;opacity:1;background:rgba(0,0,0,.14);border-radius:99px;padding:0 9px}
+.langchip[data-lang=all][aria-pressed=true] i{background:rgba(0,0,0,.1)}
 .langchip{display:flex;justify-content:space-between;align-items:center;min-height:46px!important;border-radius:12px!important;font-size:15px!important;font:600 14px Inter,sans-serif;color:var(--mute);background:var(--bg2);border:1px solid var(--line);border-radius:99px;padding:8px 14px;min-height:40px;cursor:pointer}
 .langchip i{font-style:normal;margin-left:6px;opacity:.7}
-.langchip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.langchip{background:var(--coral);color:#000;border-color:var(--coral)}.langchip:hover{background:var(--coral2)}
+.langchip i{opacity:1;font-weight:700}
+.langchip[aria-pressed=true]{background:#fff;color:#000;border-color:var(--coral);box-shadow:0 0 0 3px var(--coral)}
 .borrowers{margin-top:6px;font-size:14px;color:var(--coral2)}.borrowers b{color:var(--ink)}
 .updbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;align-items:center;gap:12px;background:#1e3a8a;color:#fff;border:1px solid #2c4ea8;border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 12px 30px rgba(0,0,0,.5);width:max-content;max-width:calc(100% - 32px);font-weight:600}
 .updbar .btn{background:#fff;color:#000;border-color:#fff}
@@ -229,7 +235,7 @@ header .stats{grid-column:1/-1;max-width:none}
 <div class="shelfband">
   <div class="wrap">
     <header>
-      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.20 · Dec 12, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
+      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.21 · Dec 12, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
     </header>
   </div>
   <div class="wrap"><div class="shelf" id="shelf" aria-label="Shelf"></div></div>
@@ -683,9 +689,9 @@ async function addFromCode(raw){
 function renderAdmin(){
   if($('#admin').hidden&&$('#adm').hidden)return;
   const forSale=books.filter(sells),copies=forSale.reduce((n,b)=>n+(b.stock|0),0),value=forSale.reduce((n,b)=>n+(b.stock|0)*b.price,0),low=forSale.filter(b=>(b.stock|0)<=LOW);
-  $('#invsum').innerHTML=`<div><b>${books.length}</b><span>Titles</span></div><div><b>${books.reduce((n,b)=>n+lendCount(b),0)}</b><span>Lending Copies</span></div><div><b>${copies}</b><span>Copies for Sale</span></div><div class="${low.length?'warn':''}"><b>${low.length}</b><span>Low Stock / Sold Out</span></div>`;
+  $('#invsum').innerHTML=`<div><span>Titles</span><b>${books.length}</b></div><div><span>Lending Copies</span><b>${books.reduce((n,b)=>n+lendCount(b),0)}</b></div><div><span>Copies for Sale</span><b>${copies}</b></div><div class="${low.length?'warn':''}"><span>Low Stock / Sold Out</span><b>${low.length}</b></div>`;
   {const outN=books.reduce((n,b)=>n+loansOf(b).length,0),soldT=sales.filter(x=>dayOf(x.at)===today()).reduce((n,x)=>n+x.total,0);
-   $('#admincards').innerHTML=[['out',outN,'Checked Out'],['sales',money(soldT),'Sales Today'],['log',hist.length,'Activity'],['add','+','Add Book']].map(([k,n,l])=>`<button type="button" data-av="${k}" aria-pressed="${adminTab===k}"><b>${n}</b><span>${l}</span></button>`).join('');
+   $('#admincards').innerHTML=[['out',outN,'Checked Out'],['sales',money(soldT),'Sales Today'],['log',hist.length,'Activity'],['add','+','Add Book']].map(([k,n,l])=>`<button type="button" data-av="${k}" aria-pressed="${adminTab===k}"><span>${l}</span><b>${n}</b></button>`).join('');
    const T={out:'Checked Out',sales:'Sales',log:'Activity'};$('#adminview').hidden=!adminTab;
    if(adminTab){$('#avtitle').textContent=T[adminTab];$('#avbody').innerHTML=viewHTML(adminTab)}}
   const gone=books.filter(lentOut).sort((a,b)=>(a.title||'').localeCompare(b.title||''));
@@ -707,7 +713,7 @@ function renderAdmin(){
   if(isAdmin()){
     const rows=[...users].sort((a,b)=>(a.name||a.id).localeCompare(b.name||b.id));
     $('#userrows').innerHTML=(owner?`<tr><td data-l="Name" class="wide"><b>${esc(owner===me.email&&me.name?me.name:'Owner')}</b></td><td data-l="Email">${esc(owner)}</td><td data-l="Can do">Administrator (owner)</td><td></td></tr>`:'')+
-      (rows.length?rows.map(u=>`<tr data-user="${esc(u.id)}"><td data-l="Name" class="wide"><b>${esc(u.name||'—')}</b></td><td data-l="Email">${esc(u.id)}</td><td data-l="Can do"><select data-role aria-label="Role">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join('')}</select></td><td data-l=" "><button class="btn sm danger" data-rm type="button">Remove</button></td></tr>`).join(''):`<tr><td class="wide" colspan="4"><p class="note">No users added yet.</p></td></tr>`);
+      (rows.length?rows.map(u=>`<tr data-user="${esc(u.id)}"><td data-l="Name" class="wide"><b>${esc(u.name||'—')}</b></td><td data-l="Email">${esc(u.id)}</td><td data-l="Can do"><select data-role aria-label="Role">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join('')}</select></td><td data-l=" "><button class="btn sm danger" data-rm type="button">Delete</button></td></tr>`).join(''):`<tr><td class="wide" colspan="4"><p class="note">No users added yet.</p></td></tr>`);
   }
 }
 $('#scanrows').addEventListener('click',e=>{
@@ -752,8 +758,10 @@ $('#userrows').addEventListener('change',async e=>{
 $('#userrows').addEventListener('click',async e=>{
   const btn=e.target.closest('[data-rm]');if(!btn)return;const tr=btn.closest('[data-user]');const u=users.find(x=>x.id===tr.dataset.user);if(!u)return;
   if(u.id===me.email){toast('You can’t remove yourself.');return}
-  if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent='Tap again to remove';return}
-  await guard(userStore.remove(u.id));toast('Removed '+(u.name||u.id));
+  sheet(`<h2>Delete this user?</h2><p class="meta"><b style="color:var(--ink)">${esc(u.name||u.id)}</b>${u.name?' ('+esc(u.id)+')':''} will no longer be able to use the app. You can add them again later.</p>
+  <div class="actions"><button class="btn" id="udelyes" style="background:var(--red);border-color:var(--red);color:#1a0006">Yes, delete user</button><button class="btn ghost" id="udelno">No, keep them</button></div>`);
+  $('#udelno').onclick=close;
+  $('#udelyes').onclick=async()=>{$('#udelyes').disabled=true;await guard(userStore.remove(u.id));close();toast('Deleted '+(u.name||u.id))};
 });
 
 /* ---------- codes ---------- */
