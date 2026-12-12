@@ -37,7 +37,7 @@ service cloud.firestore {
       allow create, delete: if canInventory();
       // Volunteers may only check books in and out and lower stock when they sell.
       allow update: if canInventory() || (isStaff()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['loan', 'stock'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['loan', 'loans', 'stock'])
         && request.resource.data.get('stock', 0) <= resource.data.get('stock', 0));
     }
     match /sales/{id} {

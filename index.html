@@ -154,6 +154,9 @@ header .stats{grid-column:1/-1;max-width:none}
 .sumrow div{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .sumrow b{display:block;font:700 26px/1.1 Syne,sans-serif;white-space:nowrap}.sumrow span{font-size:13px;color:var(--mute)}
 .sumrow .warn b{color:var(--red)}
+.borrowers{margin-top:6px;font-size:14px;color:var(--coral2)}.borrowers b{color:var(--ink)}
+.alertbox{background:color-mix(in srgb,var(--red) 16%,var(--bg2));border:2px solid var(--red);border-radius:16px;padding:14px 16px;margin-bottom:16px}
+.alertbox h3{margin:0 0 6px;font:700 18px/1.2 Syne,sans-serif;color:var(--red)}.alertbox ul{margin:0;padding-left:20px}.alertbox li{margin:4px 0}
 .toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;margin-bottom:12px}
 .panel{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:6px 14px 10px;margin-bottom:26px}
 .panel h2{font:700 22px/1.2 Syne,sans-serif;margin:14px 0 6px}
@@ -201,7 +204,7 @@ header .stats{grid-column:1/-1;max-width:none}
 <div class="shelfband">
   <div class="wrap">
     <header>
-      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.13 · Dec 12, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
+      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.14 · Dec 12, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
     </header>
   </div>
   <div class="wrap"><div class="shelf" id="shelf" aria-label="Shelf"></div></div>
@@ -228,6 +231,7 @@ header .stats{grid-column:1/-1;max-width:none}
 
 <section class="admin wrap" id="admin" hidden>
   <div class="adminhead"><div><button class="btn light sm" id="adminback" style="margin-bottom:10px">← Back to books</button><h1>Inventory</h1></div><div class="who"><span id="adminwho"></span></div></div>
+  <div class="alertbox" id="invalert" hidden></div>
   <div class="sumrow" id="invsum"></div>
   <div class="panel">
     <h2>Books</h2><p class="meta">Change prices and stock here. Tap a title to edit details or remove it.</p>
@@ -273,7 +277,11 @@ const today=()=>ymd(new Date());
 const plusDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
 const nice=s=>{if(!s)return'';const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);if(m<1)return'just now';if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<24)return h+' hr ago';return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
-const isLate=b=>b.loan&&b.loan.due<today();
+const loansOf=b=>Array.isArray(b.loans)?b.loans:(b.loan?[{id:'l0',...b.loan}]:[]);
+const isLate=b=>loansOf(b).some(l=>l.due<today());
+const availOf=b=>lends(b)?Math.max(0,lendCount(b)-loansOf(b).length):0;
+const lentOut=b=>lends(b)&&availOf(b)===0;
+function withLoans(b,loans){const {id,...rest}=b;const sorted=[...loans].sort((x,y)=>x.due.localeCompare(y.due));return{...rest,loans:sorted,loan:sorted[0]?{name:sorted[0].name,out:sorted[0].out,due:sorted[0].due}:null}}
 const lends=b=>b.lend!==false;
 const sells=b=>typeof b.price==='number'&&b.price>=0;
 const money=n=>{n=Number(n)||0;return '$'+(n%1?n.toFixed(2):n)};
@@ -393,17 +401,17 @@ async function resolveRole(u){
 function render(){
   renderAdmin();
   const sorted=[...books].sort((a,b)=>(a.title||'').localeCompare(b.title||''));
-  const lend=books.filter(lends),out=books.filter(b=>b.loan),late=books.filter(isLate);
+  const availN=books.reduce((n,b)=>n+availOf(b),0),outN=books.reduce((n,b)=>n+loansOf(b).length,0),late=books.filter(isLate);
   const stock=books.filter(sells).reduce((n,b)=>n+(b.stock|0),0),soldToday=sales.filter(x=>dayOf(x.at)===today()).reduce((n,x)=>n+x.total,0);
-  $('#stats').innerHTML=`<div class="stat on"><b>${lend.length-out.length}</b><span>to lend</span></div><div class="stat out"><b>${out.length}</b><span>checked out</span></div>`+(late.length?`<div class="stat late"><b>${late.length}</b><span>overdue</span></div>`:'')+`<div class="stat sale"><b>${stock}</b><span>for sale</span></div><div class="stat sale"><b>${money(soldToday)}</b><span>sold today</span></div>`;
-  $('#nAll').textContent=books.length;$('#nOut').textContent=out.length;
+  $('#stats').innerHTML=`<div class="stat on"><b>${availN}</b><span>to lend</span></div><div class="stat out"><b>${outN}</b><span>checked out</span></div>`+(late.length?`<div class="stat late"><b>${late.length}</b><span>overdue</span></div>`:'')+`<div class="stat sale"><b>${stock}</b><span>for sale</span></div><div class="stat sale"><b>${money(soldToday)}</b><span>sold today</span></div>`;
+  $('#nAll').textContent=books.length;$('#nOut').textContent=outN;
   const sh=$('#shelf');
   if(!books.length){
     sh.innerHTML=`<div class="emptyshelf"><h2>An empty shelf</h2><p>Scan the barcode on the back of a book or type its ISBN to add it, or load a few sample books to try things out.</p><button class="btn" id="seed">Load sample books</button></div>`;
     $('#seed').onclick=seed;
   }else{
     sh.innerHTML=sorted.filter(lends).map(b=>{const h=hash(b.id+b.title);const hgt=170+h%50,w=Math.max(34,Math.min(58,24+(b.title||'').length*0.9));
-      return `<button class="spine${b.loan?' gone':''}${isLate(b)?' late':''}" data-id="${esc(b.id)}" style="height:${hgt}px;width:${w|0}px;background:${CLOTH[h%CLOTH.length]}" title="${esc(b.title)}"><span class="t">${esc(b.title)}</span></button>`}).join('');
+      return `<button class="spine${lentOut(b)?' gone':''}${isLate(b)?' late':''}" data-id="${esc(b.id)}" style="height:${hgt}px;width:${w|0}px;background:${CLOTH[h%CLOTH.length]}" title="${esc(b.title)}"><span class="t">${esc(b.title)}</span></button>`}).join('');
   }
   const q=$('#q').value.trim().toLowerCase(),v=$('#view');
   if(tab==='log'){
@@ -419,14 +427,14 @@ function render(){
     return;
   }
   if(tab==='add'){tab='all';setTab();if(canInv())openAdd('');render();return}
-  let list=tab==='out'?sorted.filter(b=>b.loan).sort((a,b)=>a.loan.due.localeCompare(b.loan.due)):sorted;
-  if(q)list=list.filter(b=>[b.title,b.author,b.category,b.isbn,b.label,b.loan&&b.loan.name].join(' ').toLowerCase().includes(q));
+  let list=tab==='out'?sorted.filter(b=>loansOf(b).length).sort((a,b)=>a.loan.due.localeCompare(b.loan.due)):sorted;
+  if(q)list=list.filter(b=>[b.title,b.author,b.category,b.isbn,b.label,loansOf(b).map(l=>l.name).join(' ')].join(' ').toLowerCase().includes(q));
   v.innerHTML=list.length?list.map(row).join(''):`<p class="note">${books.length?(tab==='out'?'Every book is on the shelf.':'No books match “'+esc(q)+'”.'):'Your catalog will be listed here.'}</p>`;
 }
 function row(b){
   const sp=sells(b)?((b.stock|0)>0?`${money(b.price)} · ${b.stock|0} for sale`:'Sold out'):'';
-  const st=!lends(b)?((b.stock|0)>0?`<span class="pill sale">${money(b.price)}</span>`:'<span class="pill none">Sold out</span>'):!b.loan?'<span class="pill on">On shelf</span>':isLate(b)?`<span class="pill late">Overdue ${esc(nice(b.loan.due))}</span>`:`<span class="pill out">Due ${esc(nice(b.loan.due))}</span>`;
-  return `<button class="row" data-id="${esc(b.id)}"><span class="chip" style="background:${CLOTH[hash(b.id+b.title)%CLOTH.length]}"></span><span><div class="ti">${esc(b.title)}</div><div class="au">${esc(b.author||'Unknown author')}${b.pages>0?' · '+(b.pages|0)+' pp.':''}${b.loan?' · with '+esc(b.loan.name):''}${sp&&lends(b)?' · '+esc(sp):''}${!lends(b)&&(b.stock|0)>0?' · '+(b.stock|0)+' for sale':''}</div></span>${st}</button>`;
+  const st=!lends(b)?((b.stock|0)>0?`<span class="pill sale">${money(b.price)}</span>`:'<span class="pill none">Sold out</span>'):!loansOf(b).length?'<span class="pill on">On shelf</span>':isLate(b)?`<span class="pill late">Overdue ${esc(nice(b.loan.due))}</span>`:lentOut(b)?`<span class="pill out">All out · due ${esc(nice(b.loan.due))}</span>`:`<span class="pill out">${loansOf(b).length} of ${lendCount(b)} out</span>`;
+  return `<button class="row" data-id="${esc(b.id)}"><span class="chip" style="background:${CLOTH[hash(b.id+b.title)%CLOTH.length]}"></span><span><div class="ti">${esc(b.title)}</div><div class="au">${esc(b.author||'Unknown author')}${b.pages>0?' · '+(b.pages|0)+' pp.':''}${loansOf(b).length?' · with '+esc(loansOf(b).map(l=>l.name).join(', ')):''}${sp&&lends(b)?' · '+esc(sp):''}${!lends(b)&&(b.stock|0)>0?' · '+(b.stock|0)+' for sale':''}</div></span>${st}</button>`;
 }
 function setTab(){document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===tab))}
 
@@ -442,19 +450,18 @@ function openBook(b){
   const canSell=sells(b)&&(b.stock|0)>0;
   const sellBtn=`<button type="button" class="btn sell" id="sellbtn" ${canSell?ro():'disabled'}>${canSell?'Sell · '+money(b.price):sells(b)?'Sold out':'Not for sale'}</button>`;
   sheet(`${b.cover&&/^https:\/\//.test(b.cover)?`<img class="cover" alt="" src="${esc(b.cover)}">`:''}<h2>${esc(b.title)}</h2><p class="meta">${esc(b.author||'Unknown author')}${b.pages>0?' · '+(b.pages|0)+' pages':''}${b.category?' · '+esc(b.category):''}${b.isbn?' · ISBN '+esc(b.isbn):''}${sells(b)?' · '+(b.stock|0)+' for sale':''}</p>
-  ${!lends(b)?`<div class="actions">${sellBtn}</div>`:b.loan?`<div class="loanbox">With <b>${esc(b.loan.name)}</b> since ${esc(nice(b.loan.out))}.<br>${isLate(b)?'<b>Overdue</b>, was due '+esc(nice(b.loan.due)):'Due back '+esc(nice(b.loan.due))}.</div>
-  <div class="actions"><button class="btn mint" id="ret" ${ro()}>Mark returned</button>${sellBtn}</div>`
-  :`<form id="co"><div class="field"><label for="who">Borrower (for check out)</label><input id="who" list="names" placeholder="Name"><datalist id="names">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
+  ${!lends(b)?`<div class="actions">${sellBtn}</div>`:`${loansOf(b).length?`<div class="loanbox"><b style="color:var(--ink)">${availOf(b)} of ${lendCount(b)}</b> lending ${lendCount(b)===1?'copy':'copies'} on the shelf.${loansOf(b).map(l=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px"><span>With <b>${esc(l.name)}</b> · ${l.due<today()?'<b>overdue</b>, was due':'due'} ${esc(nice(l.due))}</span><button type="button" class="btn mint sm" data-ret="${esc(l.id)}" ${ro()}>Returned</button></div>`).join('')}</div>`:''}
+  ${availOf(b)>0?`<form id="co"><div class="field"><label for="borrower">Borrower (for check out)</label><input id="borrower" list="names" placeholder="Name"><datalist id="names">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
   <div class="field"><label for="due">Due back</label><input id="due" type="date" value="${plusDays(14)}" min="${today()}"></div></form>
-  <div class="actions"><button class="btn primary" form="co" ${ro()}>Check Out</button>${sellBtn}</div>`}
+  <div class="actions"><button class="btn primary" form="co" ${ro()}>Check Out</button>${sellBtn}</div>`:`<p class="meta" style="color:var(--coral2)">All lending copies are checked out.</p><div class="actions">${sellBtn}</div>`}`}
   <div class="actions center"><button type="button" class="btn light" id="cl">Close</button></div>
   ${qr?`<div class="qr"><div class="code">${qr}</div><div><b>Label ${esc(b.label)}</b><br><small>Tape a printout of this code inside the cover. Scanning it finds this book, even without an ISBN.</small></div></div>`:''}
   <div class="actions"><button class="btn ghost" id="ed" ${ro()} ${canInv()?'':'hidden'}>Edit details</button></div>`);
   $('#cl').onclick=close;$('#ed').onclick=()=>openEdit(b);
   if(canSell)$('#sellbtn').onclick=()=>verifySale(b,1);
   if(!lends(b))return;
-  if(b.loan)$('#ret').onclick=async()=>{const n=b.loan.name;const {loan,id,...rest}=b;await guard(store.save(b.id,{...rest,loan:null}));store.log({action:'in',title:b.title,bookId:b.id,name:n,at:Date.now()});close();toast('Returned: '+b.title);flash(b.id)};
-  else $('#co').onsubmit=async e=>{e.preventDefault();const name=$('#who').value.trim();if(!name){toast('Type the borrower’s name to check out');$('#who').focus();return}const due=$('#due').value||plusDays(14);const {id,...rest}=b;await guard(store.save(b.id,{...rest,loan:{name,out:today(),due}}));store.log({action:'out',title:b.title,bookId:b.id,name,at:Date.now()});close();toast(b.title+' checked out to '+name)};
+  document.querySelectorAll('[data-ret]').forEach(btn=>btn.onclick=async()=>{const cur=fresh(b);const l=loansOf(cur).find(x=>x.id===btn.dataset.ret);if(!l)return;btn.disabled=true;await guard(store.save(cur.id,withLoans(cur,loansOf(cur).filter(x=>x.id!==l.id))));store.log({action:'in',title:cur.title,bookId:cur.id,name:l.name,at:Date.now()});close();toast('Returned: '+cur.title+' from '+l.name);flash(cur.id)});
+  if(availOf(b)>0)$('#co').onsubmit=async e=>{e.preventDefault();const name=$('#borrower').value.trim();if(!name){toast('Type the borrower’s name to check out');$('#borrower').focus();return}const due=$('#due').value||plusDays(14);const cur=fresh(b);if(availOf(cur)<1){toast('No lending copies left');return}await guard(store.save(cur.id,withLoans(cur,[...loansOf(cur),{id:'l'+Date.now().toString(36),name,out:today(),due}])));store.log({action:'out',title:b.title,bookId:b.id,name,at:Date.now()});close();toast(b.title+' checked out to '+name)};
 }
 /* ---------- sell: scan to confirm it's the right book ---------- */
 const fresh=b=>books.find(x=>x.id===b.id)||b;
@@ -511,7 +518,7 @@ function form(b,isbn){
   <div class="field"><label for="ftot">Total copies in inventory</label><input id="ftot" type="number" min="0" step="1" inputmode="numeric" value="${b.id?lendCount(b)+(b.stock|0):1}"></div></div>
   <p class="meta" id="fsplit" style="margin:-4px 0 4px"></p>`;
 }
-const lendCount=b=>typeof b.lendCopies==='number'?b.lendCopies:(b.lend===false?0:1);
+function lendCount(b){return typeof b.lendCopies==='number'?b.lendCopies:(b.lend===false?0:1)}
 const readForm=()=>{const p=$('#fp').value.trim();const lc=Math.max(0,parseInt($('#fl').value)||0),tot=Math.max(0,parseInt($('#ftot').value)||0);return{title:$('#ft').value.trim(),author:$('#fa').value.trim(),isbn:norm($('#fi').value),category:$('#fc').value.trim(),pages:Math.max(0,parseInt($('#fg').value)||0)||null,lendCopies:lc,lend:lc>0,total:tot,price:p===''?null:Math.max(0,Math.round(parseFloat(p)*100)/100),stock:Math.max(0,tot-lc)}};
 function formProblem(d){
   if(!d.title)return 'Type the title.';
@@ -600,14 +607,17 @@ function renderAdmin(){
   if($('#admin').hidden)return;
   const forSale=books.filter(sells),copies=forSale.reduce((n,b)=>n+(b.stock|0),0),value=forSale.reduce((n,b)=>n+(b.stock|0)*b.price,0),low=forSale.filter(b=>(b.stock|0)<=LOW);
   $('#invsum').innerHTML=`<div><b>${books.length}</b><span>titles</span></div><div><b>${books.filter(lends).length}</b><span>lending copies</span></div><div><b>${copies}</b><span>copies for sale</span></div><div><b>${money(Math.round(value*100)/100)}</b><span>stock value at sale price</span></div><div class="${low.length?'warn':''}"><b>${low.length}</b><span>low or sold out</span></div>`;
+  const gone=books.filter(lentOut).sort((a,b)=>(a.title||'').localeCompare(b.title||''));
+  $('#invalert').hidden=!gone.length;
+  $('#invalert').innerHTML=gone.length?`<h3>⚠ ${gone.length} ${gone.length===1?'book has':'books have'} no copies left to lend</h3><ul>${gone.map(b=>`<li><b>${esc(b.title)}</b>: all ${lendCount(b)} lending ${lendCount(b)===1?'copy is':'copies are'} checked out${b.loan?', next due back '+esc(nice(b.loan.due)):''}</li>`).join('')}</ul>`:'';
   const q=$('#invq').value.trim().toLowerCase(),f=$('#invf').value;
   let list=[...books].sort((a,b)=>(a.title||'').localeCompare(b.title||''));
   if(f==='sale')list=list.filter(sells);if(f==='low')list=low.slice().sort((a,b)=>(a.stock|0)-(b.stock|0));if(f==='lend')list=list.filter(b=>lends(b)&&!sells(b));
   if(q)list=list.filter(b=>[b.title,b.author,b.isbn,b.label,b.category].join(' ').toLowerCase().includes(q));
   $('#invrows').innerHTML=list.length?list.map(b=>`<tr data-inv="${esc(b.id)}">
-    <td class="wide"><button class="link" data-open style="color:var(--ink);text-align:left;padding:0"><div class="ti">${esc(b.title)}</div></button><div class="au">${esc(b.author||'Unknown author')}${b.loan?' · out with '+esc(b.loan.name):''}</div></td>
+    <td class="wide"><button class="link" data-open style="color:var(--ink);text-align:left;padding:0"><div class="ti">${esc(b.title)}</div></button><div class="au">${esc(b.author||'Unknown author')}</div>${loansOf(b).length?`<div class="borrowers">Checked out to:${loansOf(b).map(l=>`<div>• <b>${esc(l.name)}</b>, ${l.due<today()?'<span class="low">overdue since':'due'} ${esc(nice(l.due))}${l.due<today()?'</span>':''}</div>`).join('')}</div>`:''}</td>
     <td data-l="ISBN" class="num">${esc(b.isbn||'—')}</td><td data-l="Pages" class="num">${b.pages>0?b.pages|0:'—'}</td>
-    <td data-l="To lend" class="num">${lendCount(b)}</td>
+    <td data-l="To lend" class="num ${lentOut(b)?'low':''}">${availOf(b)} of ${lendCount(b)}</td>
     <td data-l="Price"><input type="number" min="0" step="0.01" inputmode="decimal" data-price value="${sells(b)?b.price:''}" placeholder="Not sold" aria-label="Price"></td>
     <td data-l="For sale"><span class="step"><button type="button" data-d="-1" aria-label="One fewer">−</button><b class="${sells(b)&&(b.stock|0)<=LOW?'low':''}">${b.stock|0}</b><button type="button" data-d="1" aria-label="One more">+</button></span></td><td data-l=" "><button type="button" class="btn sm danger" data-del>Delete</button></td></tr>`).join(''):`<tr><td class="wide" colspan="7"><p class="note">${books.length?'No books match.':'No books yet. Tap Add book, or scan one from the main screen.'}</p></td></tr>`;
   $('#scanpanel').hidden=!scans.length;
@@ -642,7 +652,7 @@ $('#invrows').addEventListener('change',async e=>{
 });
 $('#invcsv').onclick=()=>{
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const rows=[['Title','Author','ISBN','Pages','Category','Lend copy','Checked out to','Due','Price','Copies for sale','Label']].concat([...books].sort((a,b)=>(a.title||'').localeCompare(b.title||'')).map(b=>[b.title,b.author,b.isbn,b.pages||'',b.category,lends(b)?'Yes':'No',b.loan?b.loan.name:'',b.loan?b.loan.due:'',sells(b)?b.price:'',b.stock|0,b.label]));
+  const rows=[['Title','Author','ISBN','Pages','Category','Lending copies','Checked out to','Due','Price','Copies for sale','Label']].concat([...books].sort((a,b)=>(a.title||'').localeCompare(b.title||'')).map(b=>[b.title,b.author,b.isbn,b.pages||'',b.category,lendCount(b)+' ('+availOf(b)+' in)',loansOf(b).map(l=>l.name).join('; '),loansOf(b).map(l=>l.due).join('; '),sells(b)?b.price:'',b.stock|0,b.label]));
   const blob=new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='book-room-inventory-'+today()+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };
 $('#adduser').onsubmit=async e=>{
