@@ -34,3 +34,10 @@ Once Claude says the app is updated, open **richlaviano.github.io/bookroom** and
 sign in with Google, or create a password. **Do this before anyone else**: the
 first person to sign in becomes the owner and administrator. Then open the
 **Admin** button and add your volunteers' emails.
+
+## 6. Load the LSM catalog
+1. In the app, tap **Inventory** and scroll to **LSM Catalog**.
+2. Tap **Import catalog** and choose the LSM catalog spreadsheet from your computer.
+   It needs columns named **Title**, **ISBN** and **LSM Cat. No.**
+3. Check the count and tap **Import catalog**. Keep the page open until it finishes.
+   Do this again whenever you have a newer spreadsheet; only the changed items are saved.

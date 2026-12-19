@@ -28,6 +28,16 @@ service cloud.firestore {
       allow create: if signedIn() && !exists(ownerPath())
         && request.resource.data.email == me();
     }
+    match /config/catalog {
+      // When the LSM catalog was last imported, so devices know to reload it.
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+    match /catalog/{cat} {
+      // The LSM catalog (one item per LSM Cat. No.). Administrators import it.
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
     match /users/{email} {
       allow read: if signedIn() && (email == me() || isAdmin());
       allow write: if isAdmin();

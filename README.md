@@ -15,3 +15,8 @@ then Google Books. The camera only works over https, which GitHub Pages provides
 
 Sign-in is email + password (with email verification) or Google. The first verified
 account to sign in becomes the owner. Administrators add users on the Admin page.
+
+The database has two parts: **Raleigh inventory** (`books`) and the **LSM catalog**
+(`catalog`, one item per LSM Cat. No., imported by an administrator from a spreadsheet
+on the Inventory page). A Raleigh book is linked to a catalog item by its LSM number,
+or else by its ISBN.
