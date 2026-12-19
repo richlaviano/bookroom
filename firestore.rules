@@ -38,6 +38,21 @@ service cloud.firestore {
       allow read: if isStaff();
       allow write: if isAdmin();
     }
+    match /orders/{id} {
+      // Publications to be Ordered. Anyone on the list can ask for a publication and raise
+      // the number to order. Only administrators tick Ordered. Inventory managers record arrivals.
+      allow read: if isStaff();
+      allow create: if isStaff() && request.resource.data.ordered == false
+        && request.resource.data.arrived == false && request.resource.data.qty >= 1;
+      allow update: if isAdmin()
+        || (canInventory() && request.resource.data.ordered == resource.data.ordered
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['qty', 'lsmPrice', 'arrived', 'arrivedAt', 'arrivedBy', 'updated', 'updatedBy']))
+        || (isStaff() && resource.data.ordered == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['qty', 'updated', 'updatedBy'])
+          && request.resource.data.qty > resource.data.qty);
+      allow delete: if isAdmin();
+    }
     match /users/{email} {
       allow read: if signedIn() && (email == me() || isAdmin());
       allow write: if isAdmin();

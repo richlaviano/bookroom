@@ -165,7 +165,7 @@ header .stats{grid-column:1/-1;max-width:none}
 @media(max-width:700px){.sumrow{grid-template-columns:repeat(2,minmax(0,1fr))}.sumrow>:last-child:nth-child(odd){grid-column:1/-1}}
 @media(min-width:701px){.sumrow>:only-child{grid-column:1/-1}}
 .pagenav{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:8px;margin-bottom:16px}
-.pagenav button{min-height:46px;border-radius:12px;border:1px solid #fff;background:#fff;color:#000;font:700 14px Inter,sans-serif;cursor:pointer;padding:6px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pagenav button{min-height:46px;border-radius:12px;border:1px solid #fff;background:#fff;color:#000;font:700 14px/1.15 Inter,sans-serif;cursor:pointer;padding:6px 2px;overflow:hidden}
 @media(max-width:420px){.pagenav{gap:6px}.pagenav button{font-size:12.5px}}
 .pagenav button[aria-current=page]{background:#1e3a8a;border-color:#1e3a8a;color:#fff}
 .ctr{text-align:center;font-size:26px!important}.ctrp{text-align:center}
@@ -196,6 +196,11 @@ header .stats{grid-column:1/-1;max-width:none}
 .alertbox h3{margin:0 0 6px;font:700 18px/1.2 Syne,sans-serif;color:var(--red)}.alertbox ul{margin:0;padding-left:20px}.alertbox li{margin:4px 0}
 .lsmhint{margin:-6px 0 8px!important;font-size:14px}.lsmnote{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 #lsmsum>div{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px}#lsmsum span{font-size:15px;font-weight:700}#lsmsum .tap{cursor:pointer}
+#ordsum>div{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;cursor:pointer}#ordsum span{font-size:15px;font-weight:700}#ordsum>div[aria-pressed=true]{outline:3px solid #fff;outline-offset:-3px}
+.ordck{display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap}
+@media(max-width:600px){.pagenav[data-n="5"]{grid-template-columns:repeat(6,minmax(0,1fr))}.pagenav[data-n="5"] button{grid-column:span 2}.pagenav[data-n="5"] button:nth-child(n+4){grid-column:span 3}}.ordck input{width:24px;height:24px;accent-color:var(--mint,#3ecf8e)}.ordck input:disabled{opacity:.8}
+.arrived{color:var(--mint,#3ecf8e);font-weight:700}.ordsub{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.omatch{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}.omatch small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;margin-bottom:12px}
 .panel{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:6px 14px 10px;margin-bottom:26px}
 .panel h2{font:700 22px/1.2 Syne,sans-serif;margin:14px 0 6px}
@@ -243,7 +248,7 @@ header .stats{grid-column:1/-1;max-width:none}
 <div class="shelfband">
   <div class="wrap">
     <header>
-      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.24 · Dec 19, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
+      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.25 · Dec 19, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
     </header>
   </div>
   <div class="wrap"><div class="shelf" id="shelf" aria-label="Shelf"></div></div>
@@ -312,6 +317,16 @@ header .stats{grid-column:1/-1;max-width:none}
   <div class="panel"><h2 class="ctr">Stock</h2><p class="meta ctrp">What the copies for sale are worth at their current prices.</p><div class="sumrow" id="acctstock"></div></div>
   <div class="panel"><h2 class="ctr">Recent Sales</h2><div id="acctlist" style="padding-bottom:8px"></div></div>
 </section>
+<section class="admin wrap" id="ord" hidden>
+  <nav class="pagenav" data-nav></nav>
+  <div class="adminhead"><h1>Publications to be Ordered</h1><div class="who"><span class="adminwho"></span></div></div>
+  <div class="sumrow" id="ordsum"></div>
+  <div class="panel">
+    <h2>Publications</h2><p class="meta" id="ordnote"></p>
+    <div class="toolbar"><input id="ordq" placeholder="Search by title, ISBN or catalog number" aria-label="Search publications to be ordered"><select id="ordf" aria-label="Show"><option value="open">Still to arrive</option><option value="wait">Not ordered yet</option><option value="ordered">Ordered, on the way</option><option value="arrived">Arrived</option><option value="all">All</option></select><button class="btn sm primary" id="ordadd" type="button">Add publication</button><button class="btn sm" id="ordcsv" type="button">Download list</button></div>
+    <div class="scroll"><table class="inv stack"><thead><tr><th>Publication</th><th>LSM Cat. No.</th><th>ISBN</th><th>LSM Price</th><th>To Order</th><th>Ordered</th><th>Arrived</th></tr></thead><tbody id="ordrows"></tbody></table></div>
+  </div>
+</section>
 <div id="layer"></div>
 </div>
 <div class="scanner" id="scanner" hidden>
@@ -368,7 +383,7 @@ const lsmNo=b=>b.lsm||(catOf(b)||{}).cat||'';
 const newLabel=()=>'BR'+Math.random().toString(36).slice(2,7).toUpperCase();
 
 let adminTab='';let langF='all';try{langF=localStorage.getItem('br-lang')||'all'}catch{}
-let books=[],hist=[],sales=[],users=[],scans=[],owner='',tab='all',db=null,local=false,canWrite=true,role='admin',me={email:'',name:''};
+let orders=[],books=[],hist=[],sales=[],users=[],scans=[],owner='',tab='all',db=null,local=false,canWrite=true,role='admin',me={email:'',name:''};
 const ROLES={admin:'Administrator',inventory:'Inventory Manager',volunteer:'Book Room Serving Saint'};
 const canInv=()=>role==='admin'||role==='inventory';
 const isAdmin=()=>role==='admin';
@@ -382,7 +397,12 @@ const store={
   async sale(e){if(db)return db.collection('sales').add(e);const h=[e,...LS.get('br-sales')].slice(0,300);LS.set('br-sales',h);sales=h;render()},
   async log(e){if(db)return db.collection('history').add(e);const h=[e,...LS.get('br-hist')].slice(0,40);LS.set('br-hist',h);hist=h;render()}
 };
-function startLocal(){try{const c=JSON.parse(localStorage.getItem('br-lsm'));if(c&&c.items)setLsm(c.items,c.meta)}catch{}local=true;books=LS.get('br-books');hist=LS.get('br-hist');sales=LS.get('br-sales');users=LS.get('br-users');scans=LS.get('br-scans');applyRole();render()}
+const orderStore={
+  async save(id,data){if(db)return db.collection('orders').doc(id).set(data);const all=LS.get('br-orders').filter(o=>o.id!==id);all.unshift({...data,id});LS.set('br-orders',all);orders=all;render()},
+  async update(id,patch){if(db)return db.collection('orders').doc(id).update(patch);const all=LS.get('br-orders').map(o=>o.id===id?{...o,...patch}:o);LS.set('br-orders',all);orders=all;render()},
+  async remove(id){if(db)return db.collection('orders').doc(id).delete();const all=LS.get('br-orders').filter(o=>o.id!==id);LS.set('br-orders',all);orders=all;render()}
+};
+function startLocal(){orders=LS.get('br-orders');try{const c=JSON.parse(localStorage.getItem('br-lsm'));if(c&&c.items)setLsm(c.items,c.meta)}catch{}local=true;books=LS.get('br-books');hist=LS.get('br-hist');sales=LS.get('br-sales');users=LS.get('br-users');scans=LS.get('br-scans');applyRole();render()}
 const scanStore={
   async add(code,reason){const e={code,reason,at:Date.now(),by:me.email||'demo',resolved:false};if(db){try{const ref=await db.collection('scanlog').add(e);return ref.id}catch{return null}}const id='s'+Date.now();const all=[{...e,id},...LS.get('br-scans')].slice(0,200);LS.set('br-scans',all);scans=all;renderAdmin();return id},
   async resolve(id,info){if(db){try{await db.collection('scanlog').doc(id).update({resolved:true,...info})}catch{}return}const all=LS.get('br-scans').map(x=>x.id===id?{...x,resolved:true,...info}:x);LS.set('br-scans',all);scans=all;renderAdmin()},
@@ -393,8 +413,8 @@ const userStore={
   async remove(email){if(db)return db.collection('users').doc(email).delete();const all=LS.get('br-users').filter(u=>u.id!==email);LS.set('br-users',all);users=all;renderAdmin()}
 };
 function applyRole(){
-  $('#adminbtn').hidden=!canInv();
-  $('#adminbtn').textContent='Inventory';
+  $('#adminbtn').hidden=!role;
+  $('#adminbtn').textContent=canInv()?'Inventory':'To Be Ordered';
   document.querySelector('.tab[data-tab=add]').hidden=!canInv();
   $('#whorole').textContent=local?'Demo':ROLES[role]||'';
   document.querySelectorAll('.adminwho').forEach(el=>el.textContent=me.email?(me.name||me.email)+' · '+(ROLES[role]||''):'Demo mode');
@@ -409,6 +429,7 @@ function subscribe(){
   db.collection('history').orderBy('at','desc').limit(40).onSnapshot(s=>{hist=s.docs.map(d=>d.data());render()},()=>{});
   if(canInv())db.collection('scanlog').orderBy('at','desc').limit(200).onSnapshot(s=>{scans=s.docs.map(d=>({...d.data(),id:d.id}));renderAdmin()},()=>{});
   loadLsm();
+  db.collection('orders').orderBy('at','desc').onSnapshot(s=>{orders=s.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{});
   if(isAdmin())db.collection('users').onSnapshot(s=>{users=s.docs.map(d=>({...d.data(),id:d.id}));renderAdmin()},()=>{});
 }
 // The catalog changes only when an administrator imports it, so each device keeps a copy and reloads it only after a new import
@@ -503,7 +524,7 @@ function viewHTML(t){
 }
 
 function render(){
-  renderAdmin();renderAcct();
+  renderAdmin();renderAcct();renderOrders();
   const sorted=[...books].sort((a,b)=>(a.title||'').localeCompare(b.title||''));
   const availN=books.reduce((n,b)=>n+availOf(b),0),outN=books.reduce((n,b)=>n+loansOf(b).length,0),late=books.filter(isLate);
   const stock=books.filter(sells).reduce((n,b)=>n+(b.stock|0),0),soldToday=sales.filter(x=>dayOf(x.at)===today()).reduce((n,x)=>n+x.total,0);
@@ -524,7 +545,7 @@ function render(){
   let list=tab==='out'?sorted.filter(b=>loansOf(b).length).sort((a,b)=>a.loan.due.localeCompare(b.loan.due)):sorted;
   if(langF!=='all')list=list.filter(b=>langOf(b)===langF);
   if(q)list=list.filter(b=>[b.title,b.author,b.category,langOf(b),b.isbn,lsmNo(b),b.label,loansOf(b).map(l=>l.name).join(' ')].join(' ').toLowerCase().includes(q));
-  v.innerHTML=list.length?list.map(row).join(''):`<p class="note">${books.length?(tab==='out'?'Every book is on the shelf.':'No books match “'+esc(q)+'”.'):'Your catalog will be listed here.'}</p>`;
+  v.innerHTML=list.length?list.map(row).join(''):`<p class="note">${books.length?(tab==='out'?'Every book is on the shelf.':'No books match “'+esc(q)+'”. <button type="button" class="link" data-askorder>Would you like to order it?</button>'):'Your catalog will be listed here.'}</p>`;
 }
 function row(b){
   const sp=sells(b)?((b.stock|0)>0?`${money(b.price)} · ${b.stock|0} for sale`:'Sold out'):'';
@@ -677,14 +698,14 @@ function showList(k){
 document.addEventListener('click',e=>{const c=e.target.closest('[data-sl]');if(c)showList(c.dataset.sl)});
 /* ---------- admin: inventory and users ---------- */
 function route(){
-  const PAGES=[['','Books',()=>true],['#admin','Inventory',canInv],['#users','Admin',isAdmin],['#accounting','Accounting',isAdmin]];
+  const PAGES=[['','Books',()=>true],['#admin','Inventory',canInv],['#orders','To Be Ordered',()=>!!role],['#users','Admin',isAdmin],['#accounting','Accounting',isAdmin]];
   let h=location.hash;const pg=PAGES.find(x=>x[0]===h&&h);if(h&&(!pg||!pg[2]()))h='';
-  const adm=h==='#admin',acc=h==='#accounting',usr=h==='#users',other=adm||acc||usr;
-  $('#admin').hidden=!adm;$('#acct').hidden=!acc;$('#adm').hidden=!usr;
+  const adm=h==='#admin',acc=h==='#accounting',usr=h==='#users',ord=h==='#orders',other=adm||acc||usr||ord;
+  $('#admin').hidden=!adm;$('#acct').hidden=!acc;$('#adm').hidden=!usr;$('#ord').hidden=!ord;
   const vis=PAGES.filter(x=>x[2]());
-  document.querySelectorAll('[data-nav]').forEach(n=>{n.style.setProperty('--n',vis.length);n.innerHTML=vis.map(([k,l])=>`<button type="button" data-go="${k}" aria-current="${k===h?'page':'false'}">${l}</button>`).join('')});
+  document.querySelectorAll('[data-nav]').forEach(n=>{n.style.setProperty('--n',vis.length);n.dataset.n=vis.length;n.innerHTML=vis.map(([k,l])=>`<button type="button" data-go="${k}" aria-current="${k===h?'page':'false'}">${l}</button>`).join('')});
   document.querySelector('.shelfband').hidden=other;document.querySelector('.statsband').hidden=other;document.querySelector('main.wrap').hidden=other;
-  if(adm||usr)renderAdmin();if(acc)renderAcct();
+  if(adm||usr)renderAdmin();if(acc)renderAcct();if(ord)renderOrders();
   if(other)scrollTo(0,0);
 }
 function go(hash){history.replaceState(history.state,'',location.pathname+location.search+hash);route()}
@@ -703,7 +724,7 @@ function renderAcct(){
   $('#acctlist').innerHTML=sales.length?sales.slice(0,30).map(x=>`<div class="hist"><span class="pill sale">${money(x.total)}</span><span><b>${esc(x.title)}</b>${x.qty>1?' × '+x.qty:''} · ${esc(x.method)}</span><time>${esc(ago(x.at))}</time></div>`).join(''):'<p class="note">No sales yet.</p>';
 }
 addEventListener('hashchange',route);
-$('#adminbtn').onclick=()=>go('#admin');
+$('#adminbtn').onclick=()=>go(canInv()?'#admin':'#orders');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const k=b.dataset.go;if(k)go(k);else{history.replaceState(history.state,'',location.pathname+location.search);route();render()}});
 /* ---------- phone back key: ask before leaving the app ---------- */
 let guarded=false;
@@ -872,10 +893,10 @@ async function readCatalog(file){
   const h=rows.findIndex((r,i)=>i<15&&r.some(v=>/title/i.test(v))&&r.some(v=>/cat|lsm/i.test(v)));
   if(h<0)throw new Error('The first sheet needs columns named Title and LSM Cat. No. (an ISBN column too, if you have one).');
   const hd=rows[h].map(v=>String(v));const col=re=>hd.findIndex(v=>re.test(v));
-  const ti=col(/title/i),ii=col(/isbn/i),ni=col(/note/i);let ci=hd.findIndex((v,i)=>i!==ii&&/cat/i.test(v));if(ci<0)ci=hd.findIndex((v,i)=>i!==ii&&i!==ti&&/lsm/i.test(v));
+  const ti=col(/title/i),ii=col(/isbn/i),ni=col(/note/i),pi=col(/price/i);let ci=hd.findIndex((v,i)=>i!==ii&&/cat/i.test(v));if(ci<0)ci=hd.findIndex((v,i)=>i!==ii&&i!==ti&&/lsm/i.test(v));
   if(ci<0)throw new Error('Couldn’t find the LSM Cat. No. column.');
   const m=new Map();
-  rows.slice(h+1).forEach(r=>{const cat=normCat(r[ci]);const title=String(r[ti]??'').trim();if(!cat||!title)return;const i=ii<0?'':norm(r[ii]);m.set(cat,{cat,title,isbn:/^\d{13}$/.test(i)?i:'',note:ni<0?'':String(r[ni]??'').trim()})});
+  rows.slice(h+1).forEach(r=>{const cat=normCat(r[ci]);const title=String(r[ti]??'').trim();if(!cat||!title)return;const i=ii<0?'':norm(r[ii]);const pr=pi<0?NaN:parseFloat(String(r[pi]??'').replace(/[^0-9.]/g,''));const it={cat,title,isbn:/^\d{13}$/.test(i)?i:'',note:ni<0?'':String(r[ni]??'').trim()};if(pr>=0)it.price=Math.round(pr*100)/100;m.set(cat,it)});
   if(!m.size)throw new Error('No catalog rows were found under the headings.');
   return [...m.values()];
 }
@@ -883,7 +904,7 @@ async function importLsm(items,prog){
   const meta={count:items.length,isbns:items.filter(c=>c.isbn).length,at:Date.now(),by:me.email||'demo'};
   if(!db){setLsm(items,meta);try{localStorage.setItem('br-lsm',JSON.stringify({meta,items}))}catch{throw new Error('This device ran out of space for the catalog.')}return}
   const cur=new Map((await db.collection('catalog').get()).docs.map(d=>[d.id,d.data()]));const keep=new Set(items.map(c=>c.cat));
-  const same=(a,b)=>a&&a.title===b.title&&(a.isbn||'')===b.isbn&&(a.note||'')===b.note;
+  const same=(a,b)=>a&&a.title===b.title&&(a.isbn||'')===b.isbn&&(a.note||'')===b.note&&(a.price??null)===(b.price??null);
   const jobs=[...items.filter(c=>!same(cur.get(c.cat),c)).map(c=>()=>{const {cat,...d}=c;return db.collection('catalog').doc(cat).set(d)}),...[...cur.keys()].filter(id=>!keep.has(id)).map(id=>()=>db.collection('catalog').doc(id).delete())];
   let done=0,i=0;prog(0,jobs.length);
   const worker=async()=>{while(i<jobs.length){const j=jobs[i++];await j();done++;if(done%20===0||done===jobs.length)prog(done,jobs.length)}};
@@ -907,14 +928,98 @@ $('#lsmfile').onchange=async e=>{
   };
 };
 
+/* ---------- Publications to be Ordered ---------- */
+const lsmFind=q=>{const w=q.toLowerCase().split(/\s+/).filter(Boolean),d=q.replace(/[\s-]/g,'');return lsm.filter(c=>(/^\d{6,}$/.test(d)&&((c.isbn||'').includes(d)||c.cat.replace(/-/g,'')===d))||(w.length&&w.every(x=>(c.title||'').toLowerCase().includes(x)))).sort((a,b)=>(a.title||'').localeCompare(b.title||''))};
+const openOrderFor=it=>orders.find(o=>!o.ordered&&!o.arrived&&((it.lsm&&o.lsm===it.lsm)||(it.isbn&&o.isbn===it.isbn)));
+const priceOf=o=>typeof o.lsmPrice==='number'?o.lsmPrice:((o.lsm&&lsmByCat.get(o.lsm))||{}).price;
+// Asked when a search or scan finds nothing in Raleigh inventory
+function askOrder(q,scanned){
+  q=String(q||'').trim();if(!q)return;
+  const digits=q.replace(/[\s-]/g,''),isIsbn=/^\d{13}$/.test(norm(digits))&&isbnOk(digits),code=isIsbn?norm(digits):'';
+  const m=isIsbn?(lsmByIsbn.get(code)?[lsmByIsbn.get(code)]:[]):lsmFind(q).slice(0,8);
+  const line=c=>{const o=openOrderFor({lsm:c.cat,isbn:c.isbn});return `<div class="omatch"><span><b>${esc(c.title)}</b><small>LSM ${esc(c.cat)}${c.isbn?' · ISBN '+esc(c.isbn):''}${typeof c.price==='number'?' · '+money(c.price):''}${o?' · already on the list ('+(o.qty|0)+')':''}</small></span><button type="button" class="btn sm primary" data-ordcat="${esc(c.cat)}">${o?'Order 1 more':'Yes, order it'}</button></div>`};
+  sheet(`<h2>Not in Raleigh inventory</h2><p class="meta">${isIsbn?'ISBN '+esc(code):'“'+esc(q)+'”'} isn’t in the Raleigh inventory. Would you like to order it?</p>
+  ${m.length?`<p class="meta">${m.length===1?'This is in the LSM catalog:':'These match in the LSM catalog. Pick the one to order:'}</p>${m.map(line).join('')}`:`<p class="meta">${lsm.length?'It isn’t in the LSM catalog either, but you can still put it on the list.':''}</p><div class="actions"><button type="button" class="btn primary" id="ordfree">Yes, order ${isIsbn?'this ISBN':'“'+esc(q.length>40?q.slice(0,40)+'…':q)+'”'}</button></div>`}
+  <div class="actions">${scanned&&canInv()?`<button type="button" class="btn ghost" id="ordinstead">I have it: add it to inventory</button>`:''}<button type="button" class="btn light" id="ordno">No, thanks</button></div>`);
+  $('#ordno').onclick=close;
+  if($('#ordinstead'))$('#ordinstead').onclick=()=>{const lc=lsmByIsbn.get(code);openAdd(code,lc?'“'+lc.title+'” is in the LSM catalog (no. '+lc.cat+'). Add it below.':'ISBN '+code+' is not in the catalog yet. Add it below.')};
+  document.querySelectorAll('[data-ordcat]').forEach(b=>b.onclick=()=>{const c=lsmByCat.get(b.dataset.ordcat);if(c)requestOrder({title:c.title,isbn:c.isbn||'',lsm:c.cat,lsmPrice:typeof c.price==='number'?c.price:null})});
+  if($('#ordfree'))$('#ordfree').onclick=()=>requestOrder({title:isIsbn?'ISBN '+code:q,isbn:code,lsm:'',lsmPrice:null});
+}
+async function requestOrder(it){
+  close();const ex=openOrderFor(it);
+  if(ex){const n=(ex.qty|0)+1;await guard(orderStore.update(ex.id,{qty:n,updated:Date.now(),updatedBy:me.email||'demo'}));toast('Already on the order list. Now '+n+' to order: '+ex.title);return}
+  const id='O'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  await guard(orderStore.save(id,{...it,qty:1,by:me.email||'demo',byName:me.name||'',at:Date.now(),ordered:false,arrived:false}));
+  toast('Added to Publications to be Ordered: '+it.title);
+}
+let ordF='open';
+function renderOrders(){
+  if($('#ord').hidden)return;
+  const wait=orders.filter(o=>!o.ordered&&!o.arrived),onway=orders.filter(o=>o.ordered&&!o.arrived),arr=orders.filter(o=>o.arrived);
+  $('#ordsum').innerHTML=[['wait','Not Ordered Yet',wait.length],['ordered','Ordered, On the Way',onway.length],['arrived','Arrived',arr.length],['open','Copies to Order',wait.reduce((n,o)=>n+(o.qty|0),0)]].map(([k,l,n])=>`<div role="button" tabindex="0" data-ordf="${k}" aria-pressed="${ordF===k}"><span>${l}</span><b>${n}</b></div>`).join('');
+  $('#ordf').value=ordF;$('#ordadd').hidden=false;
+  $('#ordnote').innerHTML=`Search for a publication on the Books page. If it isn’t in Raleigh inventory, the app asks whether to order it and puts it here. Anyone can raise the number to order. ${isAdmin()?'Tick <b>Ordered</b> when you place the order.':'An Administrator ticks <b>Ordered</b> when the order is placed.'} ${canInv()?'When a book comes in, tap <b>Scan arrival</b> and scan its barcode.':'An Inventory Manager scans each book when it arrives.'}`;
+  const q=$('#ordq').value.trim().toLowerCase(),qd=q.replace(/[\s-]/g,'');
+  let list=ordF==='wait'?wait:ordF==='ordered'?onway:ordF==='arrived'?arr:ordF==='all'?orders:orders.filter(o=>!o.arrived);
+  if(q)list=list.filter(o=>(o.title||'').toLowerCase().includes(q)||(qd&&((o.isbn||'').includes(qd)||(o.lsm||'').replace(/-/g,'').includes(qd))));
+  const fd=t=>t?new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
+  $('#ordrows').innerHTML=list.length?list.map(o=>{const p=priceOf(o),locked=o.ordered||o.arrived;return `<tr data-ord="${esc(o.id)}">
+    <td class="wide"><div class="ti">${esc(o.title)}</div><span class="ordsub">Asked for by ${esc(o.byName||o.by||'someone')} · ${esc(fd(o.at))}</span></td>
+    <td data-l="LSM Cat. No." class="num">${esc(o.lsm||'—')}</td><td data-l="ISBN" class="num">${esc(o.isbn||'—')}</td>
+    <td data-l="LSM Price">${canInv()&&!o.arrived?`<input type="number" min="0" step="0.01" inputmode="decimal" data-ord-price value="${typeof p==='number'?p:''}" placeholder="Price" aria-label="LSM price">`:(typeof p==='number'?money(p):'—')}</td>
+    <td data-l="To Order">${locked?`<b>${o.qty|0}</b>`:`<span class="step"><button type="button" data-ord-d="-1" aria-label="One fewer" ${canInv()&&(o.qty|0)>1?'':'disabled'}>−</button><b>${o.qty|0}</b><button type="button" data-ord-d="1" aria-label="One more">+</button></span>`}</td>
+    <td data-l="Ordered"><label class="ordck"><input type="checkbox" data-ord-ck ${o.ordered?'checked':''} ${isAdmin()&&!o.arrived?'':'disabled'} aria-label="Ordered">${o.ordered?esc(fd(o.orderedAt)):'Not yet'}</label></td>
+    <td data-l="Arrived">${o.arrived?`<span class="arrived">✓ Arrived ${esc(fd(o.arrivedAt))}</span>`:canInv()?`<button type="button" class="btn sm primary" data-ord-scan>${o.isbn?'Scan arrival':'Mark arrived'}</button>`:'<span style="color:var(--mute)">Not yet</span>'}${isAdmin()?` <button type="button" class="btn sm ghost" data-ord-rm>Remove</button>`:''}</td></tr>`}).join(''):`<tr><td class="wide" colspan="7"><p class="note">${orders.length?'Nothing here.':'No publications on the list yet. When a search on the Books page finds nothing in Raleigh inventory, you can order it from there.'}</p></td></tr>`;
+}
+$('#ordq').oninput=renderOrders;$('#ordf').onchange=()=>{ordF=$('#ordf').value;renderOrders()};
+$('#ordsum').addEventListener('click',e=>{const c=e.target.closest('[data-ordf]');if(c){ordF=c.dataset.ordf;renderOrders()}});
+$('#ordadd').onclick=()=>{sheet(`<h2>Add a publication to order</h2><form id="oaf" autocomplete="off"><div class="field"><label for="oaq">Title, ISBN or LSM Cat. No.</label><input id="oaq" required></div><div class="actions"><button class="btn primary">Find it</button><button type="button" class="btn ghost" id="cl">Cancel</button></div></form>`);$('#cl').onclick=close;$('#oaf').onsubmit=e=>{e.preventDefault();askOrder($('#oaq').value)}};
+$('#ordrows').addEventListener('click',async e=>{
+  const tr=e.target.closest('[data-ord]');if(!tr)return;const o=orders.find(x=>x.id===tr.dataset.ord);if(!o)return;
+  const d=e.target.closest('[data-ord-d]');
+  if(d){if(o.ordered||o.arrived)return;const n=(o.qty|0)+(+d.dataset.ordD);if(n<1||(n<(o.qty|0)&&!canInv()))return;await guard(orderStore.update(o.id,{qty:n,updated:Date.now(),updatedBy:me.email||'demo'}));return}
+  if(e.target.closest('[data-ord-scan]')){if(!canInv())return;if(!o.isbn){confirmArrival(o);return}verify={onCode:c=>checkArrival(o,c),onCancel:()=>{}};startScan();$('#scanhint').textContent='Scan the barcode on “'+o.title+'”';return}
+  if(e.target.closest('[data-ord-rm]')){if(!isAdmin())return;sheet(`<h2>Remove from the list?</h2><p class="meta"><b style="color:var(--ink)">${esc(o.title)}</b> will be taken off Publications to be Ordered.</p><div class="actions"><button class="btn" id="oryes" style="background:var(--red);border-color:var(--red);color:#1a0006">Remove</button><button class="btn ghost" id="orno">Keep it</button></div>`);$('#orno').onclick=close;$('#oryes').onclick=async()=>{await guard(orderStore.remove(o.id));close();toast('Removed: '+o.title)}}
+});
+$('#ordrows').addEventListener('change',async e=>{
+  const tr=e.target.closest('[data-ord]');if(!tr)return;const o=orders.find(x=>x.id===tr.dataset.ord);if(!o)return;
+  if(e.target.matches('[data-ord-ck]')){if(!isAdmin()){e.target.checked=!!o.ordered;return}const on=e.target.checked;await guard(orderStore.update(o.id,{ordered:on,orderedAt:on?Date.now():null,orderedBy:on?me.email||'demo':null}));toast(on?'Marked as ordered: '+o.title:'No longer marked as ordered');return}
+  if(e.target.matches('[data-ord-price]')){const v=e.target.value.trim();const price=v===''?null:Math.round(parseFloat(v)*100)/100;if(price!==null&&(isNaN(price)||price<0)){toast('Type a price like 8 or 7.50');return}await guard(orderStore.update(o.id,{lsmPrice:price,updated:Date.now(),updatedBy:me.email||'demo'}));toast('LSM price saved')}
+});
+async function markArrived(o){
+  const at=Date.now();await guard(orderStore.update(o.id,{arrived:true,arrivedAt:at,arrivedBy:me.email||'demo'}));
+  const have=books.find(b=>(o.lsm&&lsmNo(b)===o.lsm)||(o.isbn&&b.isbn===o.isbn));
+  sheet(`<h2>Arrived</h2><div class="loanbox"><b style="color:var(--ink)">${esc(o.title)}</b> arrived on ${esc(new Date(at).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'}))}. ${o.qty|0} ${(o.qty|0)===1?'copy was':'copies were'} ordered.</div>
+  <div class="actions"><button type="button" class="btn primary" id="arrinv">${have?'Update copies in inventory':'Add to Raleigh inventory'}</button><button type="button" class="btn light" id="cl">Done</button></div>`);
+  $('#cl').onclick=close;
+  $('#arrinv').onclick=()=>{if(have){openEdit(have);return}openAdd(o.isbn||'', 'Arrived from LSM. Set the copies for lending and for sale, and save.');if(o.lsm)$('#flsm').value=o.lsm;$('#ft').value=o.title.startsWith('ISBN ')?'':o.title;$('#ftot').value=o.qty|0;$('#ftot').dispatchEvent(new Event('input'))};
+}
+function checkArrival(o,raw){
+  const c=norm(raw);
+  if(o.isbn&&c===o.isbn){markArrived(o);return}
+  const other=orders.find(x=>!x.arrived&&x.isbn&&x.isbn===c);
+  sheet(`<h2>That’s not the same publication</h2><div class="mismatch">You scanned <b>${esc(c)}</b>, but this line is for <b>${esc(o.title)}</b> (ISBN ${esc(o.isbn)}).${other?` That barcode matches <b>${esc(other.title)}</b> on the list.`:''}</div>
+  <div class="actions"><button type="button" class="btn primary" id="arragain">Scan again</button>${other?`<button type="button" class="btn" id="arrother">Mark “${esc(other.title.length>30?other.title.slice(0,30)+'…':other.title)}” arrived</button>`:''}<button type="button" class="btn light" id="cl">Close</button></div>`);
+  $('#cl').onclick=close;$('#arragain').onclick=()=>{verify={onCode:x=>checkArrival(o,x),onCancel:()=>{}};startScan();$('#scanhint').textContent='Scan the barcode on “'+o.title+'”'};
+  if(other)$('#arrother').onclick=()=>markArrived(other);
+}
+function confirmArrival(o){
+  sheet(`<h2>Mark as arrived?</h2><p class="meta"><b style="color:var(--ink)">${esc(o.title)}</b> has no ISBN to scan. Check the publication in your hands matches, then confirm.</p><div class="actions"><button type="button" class="btn primary" id="arryes">Yes, it arrived</button><button type="button" class="btn ghost" id="cl">Cancel</button></div>`);
+  $('#cl').onclick=close;$('#arryes').onclick=()=>markArrived(o);
+}
+$('#ordcsv').onclick=()=>{
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',fd=t=>t?ymd(new Date(t)):'';
+  const rows=[['Title','LSM Cat. No.','ISBN','LSM Price','Copies to order','Asked for by','Asked on','Ordered','Arrived']].concat(orders.map(o=>[o.title,o.lsm,o.isbn,priceOf(o)??'',o.qty|0,o.byName||o.by,fd(o.at),fd(o.orderedAt),fd(o.arrivedAt)]));
+  const blob=new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='publications-to-order-'+today()+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+
 /* ---------- codes ---------- */
 function handleCode(raw){
   const c=norm(raw);if(!c)return;
   const b=books.find(x=>x.label===c||(x.isbn&&x.isbn===c));
   if(b){flash(b.id);openBook(b);return}
-  const lc=lsmByIsbn.get(c);
-  if(lc){if(canInv())openAdd(c,'“'+lc.title+'” is in the LSM catalog (no. '+lc.cat+') but not in Raleigh inventory yet. Add it below.');else toast('“'+lc.title+'” is in the LSM catalog but not in Raleigh inventory. Ask an inventory manager to add it.');return}
-  if(/^\d{12,13}$/.test(c)){if(canInv())openAdd(c,'ISBN '+c+' is not in the catalog yet. Add it below.');else toast('ISBN '+c+' is not in the catalog. Ask an inventory manager to add it.')}
+  if(/^\d{12,13}$/.test(c)){askOrder(c,true);return}
   else toast('No book with code '+c);
 }
 // ---------- live camera scanner ----------
@@ -1008,7 +1113,9 @@ $('#codeform').onsubmit=e=>{e.preventDefault();const v=$('#q').value.trim();if(!
   if(/^\d{9}[\dXx]$|^\d{13}$/.test(digits)){if(!isbnOk(digits)){toast('That ISBN doesn’t check out. Look for a typo.');return}$('#q').value='';$('#q').blur();handleCode(digits);return}
   if(/^\d{8,14}$/.test(digits)){toast('An ISBN has 10 or 13 digits. This has '+digits.length+'.');return}
   const c=norm(v);if(/^BR[0-9A-Z]{5}$/.test(c)){$('#q').value='';handleCode(c);return}
-  render()};
+  render();
+  const q=v.toLowerCase();if(!books.some(b=>[b.title,b.author,b.category,langOf(b),b.isbn,lsmNo(b),b.label].join(' ').toLowerCase().includes(q)))askOrder(v)};
+document.addEventListener('click',e=>{if(e.target.closest('[data-askorder]'))askOrder($('#q').value.trim())});
 $('#q').oninput=render;
 $('#searchhead').onclick=()=>{$('#q').focus();$('#q').select()};
 $('#langbar').addEventListener('click',e=>{const c=e.target.closest('[data-lang]');if(!c)return;langF=c.dataset.lang;try{localStorage.setItem('br-lang',langF)}catch{}render()});
