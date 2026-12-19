@@ -248,7 +248,7 @@ header .stats{grid-column:1/-1;max-width:none}
 <div class="shelfband">
   <div class="wrap">
     <header>
-      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.25 · Dec 19, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
+      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.26 · Dec 19, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
     </header>
   </div>
   <div class="wrap"><div class="shelf" id="shelf" aria-label="Shelf"></div></div>
@@ -293,7 +293,7 @@ header .stats{grid-column:1/-1;max-width:none}
     <h2>LSM Catalog</h2><p class="meta" id="lsmnote"></p>
     <div class="sumrow" id="lsmsum"></div>
     <div class="toolbar"><input id="lsmq" placeholder="Search by title, ISBN or catalog number" aria-label="Search the LSM catalog"><select id="lsmf" aria-label="Show"><option value="all">All items</option><option value="in">In Raleigh inventory</option><option value="out">Not in Raleigh inventory</option><option value="noisbn">No ISBN</option></select><button class="btn sm primary" id="lsmimp" type="button" hidden>Import catalog</button><button class="btn sm" id="lsmcsv" type="button">Download list</button><input type="file" id="lsmfile" accept=".xlsx,.xls,.csv" hidden></div>
-    <div class="scroll"><table class="inv stack"><thead><tr><th>Title</th><th>ISBN</th><th>LSM Cat. No.</th><th>In Raleigh</th><th></th></tr></thead><tbody id="lsmrows"></tbody></table></div>
+    <div class="scroll"><table class="inv stack"><thead><tr><th>Title</th><th>ISBN</th><th>LSM Cat. No.</th><th>LSM Price</th><th>In Raleigh</th><th></th></tr></thead><tbody id="lsmrows"></tbody></table></div>
   </div>
   <div class="panel" id="scanpanel" hidden>
     <h2>Barcodes not found</h2><p class="meta">Barcodes scanned under Add book that weren’t valid ISBNs or weren’t in the ISBN database.</p>
@@ -862,7 +862,7 @@ function renderLsm(){
   if(q)list=list.filter(c=>(c.title||'').toLowerCase().includes(q)||(qd&&((c.isbn||'').includes(qd)||c.cat.replace(/-/g,'').includes(qd))));
   list=[...list].sort((a,b)=>(a.title||'').localeCompare(b.title||''));
   const shown=list.slice(0,lsmShow);
-  $('#lsmrows').innerHTML=!lsm.length?'':shown.length?shown.map(c=>{const r=rm.get(c.cat)||[];return `<tr data-lsm="${esc(c.cat)}"><td class="wide"><div class="ti">${esc(c.title)}</div>${c.note?`<span class="lsmnote">${esc(c.note)}</span>`:''}</td><td data-l="ISBN" class="num">${esc(c.isbn||'—')}</td><td data-l="LSM Cat. No." class="num">${esc(c.cat)}</td><td data-l="In Raleigh">${r.length?`<b>${r.reduce((n,b)=>n+copiesOf(b),0)}</b> ${r.reduce((n,b)=>n+copiesOf(b),0)===1?'copy':'copies'}`:'<span style="color:var(--mute)">Not yet</span>'}</td><td data-l=" ">${r.length?`<button type="button" class="btn sm ghost" data-lsm-open>Open</button>`:`<button type="button" class="btn sm primary" data-lsm-add>Add to inventory</button>`}</td></tr>`}).join('')+(list.length>shown.length?`<tr><td class="wide" colspan="5"><p class="note">Showing ${shown.length} of ${list.length}. <button type="button" class="link" data-lsm-more>Show more</button> or search to narrow the list.</p></td></tr>`:''):`<tr><td class="wide" colspan="5"><p class="note">Nothing in the LSM catalog matches.</p></td></tr>`;
+  $('#lsmrows').innerHTML=!lsm.length?'':shown.length?shown.map(c=>{const r=rm.get(c.cat)||[];return `<tr data-lsm="${esc(c.cat)}"><td class="wide"><div class="ti">${esc(c.title)}</div>${c.note?`<span class="lsmnote">${esc(c.note)}</span>`:''}</td><td data-l="ISBN" class="num">${esc(c.isbn||'—')}</td><td data-l="LSM Cat. No." class="num">${esc(c.cat)}</td><td data-l="LSM Price" class="num">${typeof c.price==='number'?money(c.price):'—'}</td><td data-l="In Raleigh">${r.length?`<b>${r.reduce((n,b)=>n+copiesOf(b),0)}</b> ${r.reduce((n,b)=>n+copiesOf(b),0)===1?'copy':'copies'}`:'<span style="color:var(--mute)">Not yet</span>'}</td><td data-l=" ">${r.length?`<button type="button" class="btn sm ghost" data-lsm-open>Open</button>`:`<button type="button" class="btn sm primary" data-lsm-add>Add to inventory</button>`}</td></tr>`}).join('')+(list.length>shown.length?`<tr><td class="wide" colspan="6"><p class="note">Showing ${shown.length} of ${list.length}. <button type="button" class="link" data-lsm-more>Show more</button> or search to narrow the list.</p></td></tr>`:''):`<tr><td class="wide" colspan="6"><p class="note">Nothing in the LSM catalog matches.</p></td></tr>`;
 }
 $('#lsmq').oninput=()=>{lsmShow=100;renderLsm()};$('#lsmf').onchange=()=>{lsmShow=100;renderLsm()};
 $('#lsmrows').addEventListener('click',e=>{
@@ -880,7 +880,7 @@ $('#lsmsum').addEventListener('click',e=>{
 $('#lsmcsv').onclick=()=>{
   if(!lsm.length){toast('No catalog yet.');return}
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rm=raleighMap();
-  const rows=[['Title','ISBN','LSM Cat. No.','Note','Raleigh copies']].concat([...lsm].sort((a,b)=>(a.title||'').localeCompare(b.title||'')).map(c=>[c.title,c.isbn,c.cat,c.note,(rm.get(c.cat)||[]).reduce((n,b)=>n+copiesOf(b),0)]));
+  const rows=[['Title','ISBN','LSM Cat. No.','LSM Price','Note','Raleigh copies']].concat([...lsm].sort((a,b)=>(a.title||'').localeCompare(b.title||'')).map(c=>[c.title,c.isbn,c.cat,c.price??'',c.note,(rm.get(c.cat)||[]).reduce((n,b)=>n+copiesOf(b),0)]));
   const blob=new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='lsm-catalog-'+today()+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };
 // ----- import the catalog spreadsheet (administrators) -----
