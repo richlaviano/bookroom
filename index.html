@@ -248,7 +248,7 @@ header .stats{grid-column:1/-1;max-width:none}
 <div class="shelfband">
   <div class="wrap">
     <header>
-      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.26 · Dec 19, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
+      <div><h1>Book Room</h1><p class="sub">The church in Raleigh</p><p class="ver" id="ver">Version 1.27 · Dec 20, 2026</p><div class="who" id="who" hidden><span id="whoname"></span><span class="rolepill" id="whorole"></span><button id="signout">Sign out</button></div></div><button class="btn adminbtn" id="adminbtn" hidden>Admin</button>
     </header>
   </div>
   <div class="wrap"><div class="shelf" id="shelf" aria-label="Shelf"></div></div>
@@ -433,16 +433,17 @@ function subscribe(){
   if(isAdmin())db.collection('users').onSnapshot(s=>{users=s.docs.map(d=>({...d.data(),id:d.id}));renderAdmin()},()=>{});
 }
 // The catalog changes only when an administrator imports it, so each device keeps a copy and reloads it only after a new import
-async function loadLsm(){
+function loadLsm(){
   let cache=null;try{cache=JSON.parse(localStorage.getItem('br-lsm'))}catch{}
   if(cache&&cache.items){setLsm(cache.items,cache.meta);render()}
-  try{
-    const m=await db.doc('config/catalog').get();const meta=m.exists?m.data():null;
-    if(!meta){if(cache){setLsm([],null);try{localStorage.removeItem('br-lsm')}catch{}render()}return}
-    if(cache&&cache.meta&&cache.meta.at===meta.at)return;
-    const s=await db.collection('catalog').get();const items=s.docs.map(d=>({...d.data(),cat:d.id}));
-    setLsm(items,meta);render();try{localStorage.setItem('br-lsm',JSON.stringify({meta,items}))}catch{}
-  }catch{}
+  // Listen for new imports, so phones that are already signed in pick up the catalog right away
+  db.doc('config/catalog').onSnapshot(async m=>{
+    const meta=m.exists?m.data():null;
+    if(!meta){if(lsm.length){setLsm([],null);try{localStorage.removeItem('br-lsm')}catch{}render()}return}
+    if(lsmMeta&&lsmMeta.at===meta.at&&lsm.length)return;
+    try{const s=await db.collection('catalog').get();const items=s.docs.map(d=>({...d.data(),cat:d.id}));
+      setLsm(items,meta);render();try{localStorage.setItem('br-lsm',JSON.stringify({meta,items}))}catch{}}catch{}
+  },()=>{});
 }
 function deny(e){
   if(e&&e.code==='permission-denied'){gateMsg('This account is not on the book room list yet. Ask an administrator to add your email.','bad');$('#app').hidden=true;$('#gate').hidden=false}
@@ -966,7 +967,7 @@ function renderOrders(){
   const fd=t=>t?new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
   $('#ordrows').innerHTML=list.length?list.map(o=>{const p=priceOf(o),locked=o.ordered||o.arrived;return `<tr data-ord="${esc(o.id)}">
     <td class="wide"><div class="ti">${esc(o.title)}</div><span class="ordsub">Asked for by ${esc(o.byName||o.by||'someone')} · ${esc(fd(o.at))}</span></td>
-    <td data-l="LSM Cat. No." class="num">${esc(o.lsm||'—')}</td><td data-l="ISBN" class="num">${esc(o.isbn||'—')}</td>
+    <td data-l="LSM Cat. No." class="num">${o.lsm?esc(o.lsm):isAdmin()&&lsm.length&&!o.arrived?'<button type="button" class="btn sm" data-ord-link>Find in LSM catalog</button>':'—'}</td><td data-l="ISBN" class="num">${esc(o.isbn||'—')}</td>
     <td data-l="LSM Price">${canInv()&&!o.arrived?`<input type="number" min="0" step="0.01" inputmode="decimal" data-ord-price value="${typeof p==='number'?p:''}" placeholder="Price" aria-label="LSM price">`:(typeof p==='number'?money(p):'—')}</td>
     <td data-l="To Order">${locked?`<b>${o.qty|0}</b>`:`<span class="step"><button type="button" data-ord-d="-1" aria-label="One fewer" ${canInv()&&(o.qty|0)>1?'':'disabled'}>−</button><b>${o.qty|0}</b><button type="button" data-ord-d="1" aria-label="One more">+</button></span>`}</td>
     <td data-l="Ordered"><label class="ordck"><input type="checkbox" data-ord-ck ${o.ordered?'checked':''} ${isAdmin()&&!o.arrived?'':'disabled'} aria-label="Ordered">${o.ordered?esc(fd(o.orderedAt)):'Not yet'}</label></td>
@@ -979,6 +980,7 @@ $('#ordrows').addEventListener('click',async e=>{
   const tr=e.target.closest('[data-ord]');if(!tr)return;const o=orders.find(x=>x.id===tr.dataset.ord);if(!o)return;
   const d=e.target.closest('[data-ord-d]');
   if(d){if(o.ordered||o.arrived)return;const n=(o.qty|0)+(+d.dataset.ordD);if(n<1||(n<(o.qty|0)&&!canInv()))return;await guard(orderStore.update(o.id,{qty:n,updated:Date.now(),updatedBy:me.email||'demo'}));return}
+  if(e.target.closest('[data-ord-link]')){linkOrder(o);return}
   if(e.target.closest('[data-ord-scan]')){if(!canInv())return;if(!o.isbn){confirmArrival(o);return}verify={onCode:c=>checkArrival(o,c),onCancel:()=>{}};startScan();$('#scanhint').textContent='Scan the barcode on “'+o.title+'”';return}
   if(e.target.closest('[data-ord-rm]')){if(!isAdmin())return;sheet(`<h2>Remove from the list?</h2><p class="meta"><b style="color:var(--ink)">${esc(o.title)}</b> will be taken off Publications to be Ordered.</p><div class="actions"><button class="btn" id="oryes" style="background:var(--red);border-color:var(--red);color:#1a0006">Remove</button><button class="btn ghost" id="orno">Keep it</button></div>`);$('#orno').onclick=close;$('#oryes').onclick=async()=>{await guard(orderStore.remove(o.id));close();toast('Removed: '+o.title)}}
 });
@@ -987,6 +989,15 @@ $('#ordrows').addEventListener('change',async e=>{
   if(e.target.matches('[data-ord-ck]')){if(!isAdmin()){e.target.checked=!!o.ordered;return}const on=e.target.checked;await guard(orderStore.update(o.id,{ordered:on,orderedAt:on?Date.now():null,orderedBy:on?me.email||'demo':null}));toast(on?'Marked as ordered: '+o.title:'No longer marked as ordered');return}
   if(e.target.matches('[data-ord-price]')){const v=e.target.value.trim();const price=v===''?null:Math.round(parseFloat(v)*100)/100;if(price!==null&&(isNaN(price)||price<0)){toast('Type a price like 8 or 7.50');return}await guard(orderStore.update(o.id,{lsmPrice:price,updated:Date.now(),updatedBy:me.email||'demo'}));toast('LSM price saved')}
 });
+// Administrators can match a line that was added without catalog details to an LSM catalog item
+function linkOrder(o,q){
+  q=q??o.title.replace(/^ISBN /,'');const m=lsmFind(q).slice(0,10);
+  sheet(`<h2>Find in LSM catalog</h2><p class="meta">Pick the catalog item for <b style="color:var(--ink)">${esc(o.title)}</b>.</p><form id="lkf" autocomplete="off"><div class="field"><label for="lkq">Search the catalog</label><input id="lkq" value="${esc(q)}"></div></form>
+  ${m.length?m.map(c=>`<div class="omatch"><span><b>${esc(c.title)}</b><small>LSM ${esc(c.cat)}${c.isbn?' · ISBN '+esc(c.isbn):''}${typeof c.price==='number'?' · '+money(c.price):''}</small></span><button type="button" class="btn sm primary" data-lk="${esc(c.cat)}">This one</button></div>`).join(''):'<p class="note">Nothing in the catalog matches. Try fewer words.</p>'}
+  <div class="actions"><button type="button" class="btn light" id="cl">Cancel</button></div>`);
+  $('#cl').onclick=close;$('#lkf').onsubmit=e=>{e.preventDefault();linkOrder(o,$('#lkq').value.trim())};
+  document.querySelectorAll('[data-lk]').forEach(b=>b.onclick=async()=>{const c=lsmByCat.get(b.dataset.lk);if(!c)return;await guard(orderStore.update(o.id,{title:c.title,lsm:c.cat,isbn:c.isbn||'',lsmPrice:typeof c.price==='number'?c.price:null,updated:Date.now(),updatedBy:me.email||'demo'}));close();toast('Matched to LSM '+c.cat)});
+}
 async function markArrived(o){
   const at=Date.now();await guard(orderStore.update(o.id,{arrived:true,arrivedAt:at,arrivedBy:me.email||'demo'}));
   const have=books.find(b=>(o.lsm&&lsmNo(b)===o.lsm)||(o.isbn&&b.isbn===o.isbn));
