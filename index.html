@@ -964,26 +964,42 @@ function askOrder(q,scanned){
   document.querySelectorAll('[data-ordcat]').forEach(b=>b.onclick=()=>{const c=lsmByCat.get(b.dataset.ordcat);if(c)requestOrder({title:c.title,isbn:c.isbn||'',lsm:c.cat,lsmPrice:typeof c.price==='number'?c.price:null})});
   if($('#ordfree'))$('#ordfree').onclick=()=>requestOrder({title:isIsbn?'ISBN '+code:q,isbn:code,lsm:'',lsmPrice:null});
 }
-async function requestOrder(it){
+// Who the copy is for: their name and cell phone, so they can be called when it arrives
+const fmtPhone=v=>{const d=String(v||'').replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'');return d.length===10?'('+d.slice(0,3)+') '+d.slice(3,6)+'-'+d.slice(6):String(v||'').trim()};
+function askRequester(title,onSave){
+  sheet(`<h2>Who is it for?</h2><p class="meta"><b style="color:var(--ink)">${esc(title)}</b>. We’ll call this person when it arrives.</p>
+  <form id="rqf" autocomplete="off"><div class="field"><label for="rqn">Name of the person asking for it</label><input id="rqn" required autocomplete="off"></div>
+  <div class="field"><label for="rqp">Their cell phone</label><input id="rqp" type="tel" inputmode="tel" placeholder="(919) 555-1234" required></div><p class="err" id="rqe"></p>
+  <div class="actions"><button class="btn primary">Order it</button><button type="button" class="btn ghost" id="cl">Cancel</button></div></form>
+  ${canInv()?'<p class="meta" style="margin-top:10px">No one asked for it? <button type="button" class="link" id="rqstock">Order an extra copy for the book room</button></p>':''}`);
+  $('#cl').onclick=close;if($('#rqstock'))$('#rqstock').onclick=()=>onSave(null);
+  $('#rqf').onsubmit=e=>{e.preventDefault();const name=$('#rqn').value.trim(),phone=fmtPhone($('#rqp').value);
+    if(!name){$('#rqe').textContent='Type the person’s name.';return}
+    if(phone.replace(/\D/g,'').length<10){$('#rqe').textContent='Type the full cell phone number, with the area code.';return}
+    onSave({name,phone,at:Date.now(),by:me.email||'demo'})};
+}
+function requestOrder(it){askRequester(it.title,req=>saveOrder(it,req))}
+async function saveOrder(it,req){
   close();const ex=openOrderFor(it);
-  if(ex){const n=(ex.qty|0)+1;await guard(orderStore.update(ex.id,{qty:n,updated:Date.now(),updatedBy:me.email||'demo'}));toast('Already on the order list. Now '+n+' to order: '+ex.title);return}
+  if(ex){const n=(ex.qty|0)+1;await guard(orderStore.update(ex.id,{qty:n,requests:[...(ex.requests||[]),...(req?[req]:[])],updated:Date.now(),updatedBy:me.email||'demo'}));toast('Already on the order list. Now '+n+' to order: '+ex.title);return}
   const id='O'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-  await guard(orderStore.save(id,{...it,qty:1,by:me.email||'demo',byName:me.name||'',at:Date.now(),ordered:false,arrived:false}));
+  await guard(orderStore.save(id,{...it,qty:1,requests:req?[req]:[],by:me.email||'demo',byName:me.name||'',at:Date.now(),ordered:false,arrived:false}));
   toast('Added to Publications to be Ordered: '+it.title);
 }
+const reqList=o=>(o.requests||[]).map(r=>`<div>• <b>${esc(r.name)}</b> <a href="tel:${esc(String(r.phone).replace(/[^\d+]/g,''))}">${esc(r.phone)}</a></div>`).join('');
 let ordF='open';
 function renderOrders(){
   if($('#ord').hidden)return;
   const wait=orders.filter(o=>!o.ordered&&!o.arrived),onway=orders.filter(o=>o.ordered&&!o.arrived),arr=orders.filter(o=>o.arrived);
   $('#ordsum').innerHTML=[['wait','Not Ordered Yet',wait.length],['ordered','Ordered, On the Way',onway.length],['arrived','Arrived',arr.length],['open','Copies to Order',wait.reduce((n,o)=>n+(o.qty|0),0)]].map(([k,l,n])=>`<div role="button" tabindex="0" data-ordf="${k}" aria-pressed="${ordF===k}"><span>${l}</span><b>${n}</b></div>`).join('');
   $('#ordf').value=ordF;$('#ordadd').hidden=false;
-  $('#ordnote').innerHTML=`Search for a publication on the Books page. If it isn’t in Raleigh inventory, the app asks whether to order it and puts it here. Anyone can raise the number to order. ${isAdmin()?'Tick <b>Ordered</b> when you place the order.':'An Administrator ticks <b>Ordered</b> when the order is placed.'} ${canInv()?'When a book comes in, tap <b>Scan arrival</b> and scan its barcode.':'An Inventory Manager scans each book when it arrives.'}`;
+  $('#ordnote').innerHTML=`Search for a publication on the Books page. If it isn’t in Raleigh inventory, the app asks whether to order it and puts it here. Each request records the name and cell phone of the person it’s for. Anyone can tap + to add another person. ${isAdmin()?'Tick <b>Ordered</b> when you place the order.':'An Administrator ticks <b>Ordered</b> when the order is placed.'} ${canInv()?'When a book comes in, tap <b>Scan arrival</b> and scan its barcode.':'An Inventory Manager scans each book when it arrives.'}`;
   const q=$('#ordq').value.trim().toLowerCase(),qd=q.replace(/[\s-]/g,'');
   let list=ordF==='wait'?wait:ordF==='ordered'?onway:ordF==='arrived'?arr:ordF==='all'?orders:orders.filter(o=>!o.arrived);
   if(q)list=list.filter(o=>(o.title||'').toLowerCase().includes(q)||(qd&&((o.isbn||'').includes(qd)||(o.lsm||'').replace(/-/g,'').includes(qd))));
   const fd=t=>t?new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
   $('#ordrows').innerHTML=list.length?list.map(o=>{const p=priceOf(o),locked=o.ordered||o.arrived;return `<tr data-ord="${esc(o.id)}">
-    <td class="wide"><div class="ti">${esc(o.title)}</div><span class="ordsub">Asked for by ${esc(o.byName||o.by||'someone')} · ${esc(fd(o.at))}</span></td>
+    <td class="wide"><div class="ti">${esc(o.title)}</div>${(o.requests||[]).length?`<div class="borrowers">For:${reqList(o)}</div>`:''}<span class="ordsub">Added by ${esc(o.byName||o.by||'someone')} · ${esc(fd(o.at))}</span></td>
     <td data-l="LSM Cat. No." class="num">${o.lsm?esc(o.lsm):isAdmin()&&lsm.length&&!o.arrived?'<button type="button" class="btn sm" data-ord-link>Find in LSM catalog</button>':'—'}</td><td data-l="ISBN" class="num">${esc(o.isbn||'—')}</td>
     <td data-l="LSM Price"><b>${typeof p==='number'?'$'+p.toFixed(2):'—'}</b>${canInv()&&!o.arrived?` <button type="button" class="link" data-ord-pedit>${typeof p==='number'?'Change':'Add price'}</button>`:''}</td>
     <td data-l="To Order">${locked?`<b>${o.qty|0}</b>`:`<span class="step"><button type="button" data-ord-d="-1" aria-label="One fewer" ${canInv()&&(o.qty|0)>1?'':'disabled'}>−</button><b>${o.qty|0}</b><button type="button" data-ord-d="1" aria-label="One more">+</button></span>`}</td>
@@ -996,7 +1012,9 @@ $('#ordadd').onclick=()=>{sheet(`<h2>Add a publication to order</h2><form id="oa
 $('#ordrows').addEventListener('click',async e=>{
   const tr=e.target.closest('[data-ord]');if(!tr)return;const o=orders.find(x=>x.id===tr.dataset.ord);if(!o)return;
   const d=e.target.closest('[data-ord-d]');
-  if(d){if(o.ordered||o.arrived)return;const n=(o.qty|0)+(+d.dataset.ordD);if(n<1||(n<(o.qty|0)&&!canInv()))return;await guard(orderStore.update(o.id,{qty:n,updated:Date.now(),updatedBy:me.email||'demo'}));return}
+  if(d){if(o.ordered||o.arrived)return;const up=+d.dataset.ordD>0;const n=(o.qty|0)+(up?1:-1);if(n<1||(!up&&!canInv()))return;
+    if(up){askRequester(o.title,async req=>{close();const cur=orders.find(x=>x.id===o.id)||o;await guard(orderStore.update(o.id,{qty:(cur.qty|0)+1,requests:[...(cur.requests||[]),...(req?[req]:[])],updated:Date.now(),updatedBy:me.email||'demo'}));toast('Now '+((cur.qty|0)+1)+' to order: '+o.title)});return}
+    await guard(orderStore.update(o.id,{qty:n,updated:Date.now(),updatedBy:me.email||'demo'}));return}
   if(e.target.closest('[data-ord-link]')){linkOrder(o);return}
   if(e.target.closest('[data-ord-pedit]')){const cur=priceOf(o);sheet(`<h2>LSM price</h2><p class="meta">${esc(o.title)}</p><form id="opf" autocomplete="off"><div class="field"><label for="opv">Price ($)</label><input id="opv" type="number" min="0" step="0.01" inputmode="decimal" value="${typeof cur==='number'?cur:''}"></div><div class="actions"><button class="btn primary">Save</button><button type="button" class="btn ghost" id="cl">Cancel</button></div></form>`);$('#cl').onclick=close;$('#opf').onsubmit=async ev=>{ev.preventDefault();const v=$('#opv').value.trim();const price=v===''?null:Math.round(parseFloat(v)*100)/100;if(price!==null&&(isNaN(price)||price<0)){toast('Type a price like 8 or 7.50');return}await guard(orderStore.update(o.id,{lsmPrice:price,updated:Date.now(),updatedBy:me.email||'demo'}));close();toast('LSM price saved')};return}
   if(e.target.closest('[data-ord-scan]')){if(!canInv())return;if(!o.isbn){confirmArrival(o);return}verify={onCode:c=>checkArrival(o,c),onCancel:()=>{}};startScan();$('#scanhint').textContent='Scan the barcode on “'+o.title+'”';return}
@@ -1019,7 +1037,7 @@ function linkOrder(o,q){
 async function markArrived(o){
   const at=Date.now();await guard(orderStore.update(o.id,{arrived:true,arrivedAt:at,arrivedBy:me.email||'demo'}));
   const have=books.find(b=>(o.lsm&&lsmNo(b)===o.lsm)||(o.isbn&&b.isbn===o.isbn));
-  sheet(`<h2>Arrived</h2><div class="loanbox"><b style="color:var(--ink)">${esc(o.title)}</b> arrived on ${esc(new Date(at).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'}))}. ${o.qty|0} ${(o.qty|0)===1?'copy was':'copies were'} ordered.</div>
+  sheet(`<h2>Arrived</h2><div class="loanbox"><b style="color:var(--ink)">${esc(o.title)}</b> arrived on ${esc(new Date(at).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'}))}. ${o.qty|0} ${(o.qty|0)===1?'copy was':'copies were'} ordered.</div>${(o.requests||[]).length?`<div class="loanbox"><b style="color:var(--ink)">Let them know it’s here:</b>${reqList(o)}</div>`:''}
   <div class="actions"><button type="button" class="btn primary" id="arrinv">${have?'Update copies in inventory':'Add to Raleigh inventory'}</button><button type="button" class="btn light" id="cl">Done</button></div>`);
   $('#cl').onclick=close;
   $('#arrinv').onclick=()=>{if(have){openEdit(have);return}openAdd(o.isbn||'', 'Arrived from LSM. Set the copies for lending and for sale, and save.');if(o.lsm)$('#flsm').value=o.lsm;$('#ft').value=o.title.startsWith('ISBN ')?'':o.title;$('#ftot').value=o.qty|0;$('#ftot').dispatchEvent(new Event('input'))};
@@ -1039,7 +1057,7 @@ function confirmArrival(o){
 }
 $('#ordcsv').onclick=()=>{
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',fd=t=>t?ymd(new Date(t)):'';
-  const rows=[['Title','LSM Cat. No.','ISBN','LSM Price','Copies to order','Asked for by','Asked on','Ordered','Arrived']].concat(orders.map(o=>[o.title,o.lsm,o.isbn,priceOf(o)??'',o.qty|0,o.byName||o.by,fd(o.at),fd(o.orderedAt),fd(o.arrivedAt)]));
+  const rows=[['Title','LSM Cat. No.','ISBN','LSM Price','Copies to order','For (name and cell phone)','Added by','Added on','Ordered','Arrived']].concat(orders.map(o=>[o.title,o.lsm,o.isbn,priceOf(o)??'',o.qty|0,(o.requests||[]).map(r=>r.name+' '+r.phone).join('; '),o.byName||o.by,fd(o.at),fd(o.orderedAt),fd(o.arrivedAt)]));
   const blob=new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='publications-to-order-'+today()+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };
 

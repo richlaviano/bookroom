@@ -47,9 +47,9 @@ service cloud.firestore {
       allow update: if isAdmin()
         || (canInventory() && request.resource.data.ordered == resource.data.ordered
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['qty', 'lsmPrice', 'arrived', 'arrivedAt', 'arrivedBy', 'updated', 'updatedBy']))
+            .hasOnly(['qty', 'requests', 'lsmPrice', 'arrived', 'arrivedAt', 'arrivedBy', 'updated', 'updatedBy']))
         || (isStaff() && resource.data.ordered == false
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['qty', 'updated', 'updatedBy'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['qty', 'requests', 'updated', 'updatedBy'])
           && request.resource.data.qty > resource.data.qty);
       allow delete: if isAdmin();
     }
